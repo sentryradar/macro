@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[Template] Macro Indicator Explainer — SentryRadar Macro</title>
-  <meta name="description" content="Sample template for publishing US, KR, and JP macroeconomic indicator briefings." />
+  <title>[작성 템플릿] 거시경제 지표 발표 해설 — SentryRadar 거시경제</title>
+  <meta name="description" content="미국·한국·일본·중국 거시경제 지표 발표 노트를 작성하기 위한 기본 HTML 템플릿입니다." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -27,15 +27,23 @@
         <span>SentryRadar</span>
       </a>
       <div class="nav-group">
-        <nav aria-label="Primary navigation">
+        <nav aria-label="주요 메뉴">
           <ul class="nav-links">
-            <li><a href="https://sentryradar.github.io/">Home</a></li>
-            <li><a href="https://sentryradar.github.io/ai-papers/">AI Papers</a></li>
-            <li><a href="../index.html" aria-current="page">Macro</a></li>
-            <li><a href="https://sentryradar.github.io/about.html">About</a></li>
+            <li><a href="https://sentryradar.github.io/">홈</a></li>
+            <li><a href="https://sentryradar.github.io/ai-papers/">AI 논문</a></li>
+            <li><a href="../index.html" aria-current="page">거시경제</a></li>
+            <li><a href="https://sentryradar.github.io/about.html">운영 원칙</a></li>
           </ul>
         </nav>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">DARK</button>
+        <button class="theme-switch" type="button" role="switch" aria-checked="false" data-theme-toggle aria-label="화면 테마 전환" title="다크 모드로 전환">
+          <span class="theme-switch__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
+          </span>
+          <span class="theme-switch__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </span>
+          <span class="theme-switch__thumb" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
   </header>
@@ -43,88 +51,87 @@
   <main>
     <article class="container container--article">
       <div class="breadcrumb">
-        <a href="https://sentryradar.github.io/">SentryRadar</a> /
-        <a href="../index.html">Macro</a> /
-        <span>Sample Template</span>
+        <a href="https://sentryradar.github.io/">홈</a> /
+        <a href="../index.html">거시경제</a> /
+        <span>작성 템플릿</span>
       </div>
 
-      <div>
-        <span class="badge badge--macro">US</span>
-        <span class="badge badge--sample">TEMPLATE</span>
+      <div style="margin-bottom: 0.55rem;">
+        <span class="badge badge--macro">미국 (US)</span>
       </div>
 
-      <h1>[Indicator Name &amp; Reference Period, e.g., US CPI — Month YYYY]</h1>
+      <h1>[지표명 및 기준 시점 — 예: 미국 소비자물가지수(CPI) 2026년 12월]</h1>
 
       <div class="article-meta">
-        <span><strong>Country:</strong> [US / KR / JP]</span>
-        <span><strong>Release Date:</strong> [YYYY-MM-DD]</span>
-        <span><strong>Agency:</strong> [BLS / BoK / BoJ / etc.]</span>
-        <span><strong>Frequency:</strong> [Monthly / Quarterly]</span>
+        <span><strong>국가:</strong> [US / KR / JP / CN]</span>
+        <span><strong>발표일:</strong> [YYYY-MM-DD]</span>
+        <span><strong>발표 기관:</strong> [BLS / 한국은행 / 일본 총무성 / 중국 국가통계국 등]</span>
+        <span><strong>주기:</strong> [월간 / 분기]</span>
       </div>
 
-      <section aria-label="Headline comparison" class="grid-3">
+      <section aria-label="핵심 수치 비교" class="grid-3">
         <div class="metric-card">
-          <div class="metric-label">Actual (Headline)</div>
+          <div class="metric-label">실제치 (Actual)</div>
           <div class="metric-value">[X.X%]</div>
-          <div class="metric-note">[YoY / MoM / Units]</div>
+          <div class="metric-note">[전년비 / 전월비 / 단위]</div>
         </div>
         <div class="metric-card">
-          <div class="metric-label">Consensus Forecast</div>
+          <div class="metric-label">시장 예상치 (Forecast)</div>
           <div class="metric-value">[X.X%]</div>
-          <div class="metric-note">[Surprise: +/- X.X pp]</div>
+          <div class="metric-note">[예상 대비: +/- X.X%p]</div>
         </div>
         <div class="metric-card">
-          <div class="metric-label">Previous Print</div>
+          <div class="metric-label">이전치 (Previous)</div>
           <div class="metric-value">[X.X%]</div>
-          <div class="metric-note">[Revised from: X.X% or N/A]</div>
+          <div class="metric-note">[수정치 반영 여부]</div>
         </div>
       </section>
 
-      <h2>What This Means</h2>
+      <h2>핵심 해석</h2>
       <div class="callout">
         <p>
-          [Summarize the key driver behind the print—core vs. headline divergence, shelter/services vs. goods, or prior-month revisions—and what it implies for the next central bank policy meeting.]
+          [헤드라인과 근원 지표의 차이, 주요 기여 품목(주거비·서비스·에너지·식료품 등), 이전 달 수정치가 다음 통화정책 결정에 어떤 의미를 갖는지 2~3문장으로 요약합니다.]
         </p>
       </div>
       <p>
-        [Add supporting context comparing the latest figure against the recent 3-month or 6-month trend, noting any seasonal distortion or base-effect shifts.]
+        [최근 3~6개월 추세와 기저효과, 계절적 요인 등을 덧붙여 단기 노이즈와 추세 변화를 구분해 설명합니다.]
       </p>
 
-      <h2>Cross-Asset Impact Breakdown</h2>
+      <h2>자산군별 영향 점검</h2>
       <div class="grid-3">
         <div class="impact-card">
-          <h3>FX</h3>
-          <p>[Directional note for USD, KRW, or JPY (e.g., DXY, USD/KRW, USD/JPY) based on rate-differential expectations.]</p>
+          <h3>환율 (FX)</h3>
+          <p>[달러 인덱스(DXY), 원/달러(USD/KRW), 엔/달러(USD/JPY), 위안/달러(USD/CNY) 방향성 메모]</p>
         </div>
         <div class="impact-card">
-          <h3>Rates</h3>
-          <p>[Directional note for 2Y / 10Y sovereign yields, policy-path pricing, and curve slope.]</p>
+          <h3>금리 · 채권</h3>
+          <p>[국채 2년·10년물 금리, 기준금리 인하/인상 기대 변화, 장단기 금리차 점검]</p>
         </div>
         <div class="impact-card">
-          <h3>Equities</h3>
-          <p>[Directional note for broad indices and rate-sensitive sectors such as growth/tech, financials, or exporters.]</p>
+          <h3>증시 (Equities)</h3>
+          <p>[대표 지수 및 금리 민감 성장주, 금융주, 수출주에 미친 단기 반응 요약]</p>
         </div>
       </div>
 
-      <h2>Sources &amp; Citations</h2>
+      <h2>출처 및 참고 자료</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Source</th>
-              <th>Document / Series</th>
-              <th>Published</th>
+              <th>기관</th>
+              <th>공식 문서 · 시리즈명</th>
+              <th class="num">발표일</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>[Issuing Agency]</td>
-              <td><a href="https://www.bls.gov/" target="_blank" rel="noopener noreferrer">[Official Release Title]</a></td>
+              <td>[발표 기관]</td>
+              <td><a href="https://www.bls.gov/" target="_blank" rel="noopener noreferrer">[공식 보도자료 제목]</a></td>
               <td class="num">[YYYY-MM-DD]</td>
             </tr>
             <tr>
-              <td>[Secondary / Reference]</td>
-              <td>[Optional benchmark series or central bank statement]</td>
+              <td>[보조 출처]</td>
+              <td>[중앙은행 성명서 또는 참고 시계열]</td>
               <td class="num">[YYYY-MM-DD]</td>
             </tr>
           </tbody>
@@ -132,22 +139,35 @@
       </div>
 
       <p style="font-size: 0.85rem; color: var(--ink-muted);">
-        <em>Disclaimer: Informational briefing based on official statistical releases. Not financial or investment advice.</em>
+        <em>안내: 본 문서는 공식 통계 발표를 정리한 정보 자료이며 투자 권유가 아닙니다.</em>
       </p>
 
+      <!-- Google AdSense 슬롯 (승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
+      <aside class="ad-slot" aria-label="광고" data-ad-slot="post-bottom">
+        <!--
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+             data-ad-slot="0000000000"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        -->
+      </aside>
+
       <p style="margin-top: 2rem;">
-        <a href="../index.html">&larr; Back to Macro Indicator Archive</a>
+        <a href="../index.html">&larr; 거시경제 목록으로 돌아가기</a>
       </p>
     </article>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>&copy; 2026 SentryRadar &middot; Macro Archive</span>
+      <span>&copy; 2026 SentryRadar &middot; 거시경제 아카이브</span>
       <div class="footer-links">
-        <a href="https://sentryradar.github.io/">Hub</a>
-        <a href="https://sentryradar.github.io/ai-papers/">AI Papers</a>
-        <a href="https://sentryradar.github.io/privacy.html">Privacy</a>
+        <a href="https://sentryradar.github.io/">홈</a>
+        <a href="https://sentryradar.github.io/ai-papers/">AI 논문</a>
+        <a href="https://sentryradar.github.io/privacy.html">개인정보처리방침</a>
       </div>
     </div>
   </footer>

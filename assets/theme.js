@@ -14,11 +14,11 @@
 
   function applyTheme(theme) {
     root.setAttribute("data-theme", theme);
-    const buttons = document.querySelectorAll("[data-theme-toggle]");
-    buttons.forEach(function (btn) {
-      btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
-      btn.textContent = theme === "dark" ? "LIGHT" : "DARK";
-      btn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      const isDark = theme === "dark";
+      btn.setAttribute("aria-checked", isDark ? "true" : "false");
+      btn.setAttribute("title", isDark ? "라이트 모드로 전환" : "다크 모드로 전환");
+      btn.setAttribute("aria-label", isDark ? "라이트 모드로 전환" : "다크 모드로 전환");
     });
   }
 
@@ -38,7 +38,6 @@
     });
   });
 
-  // Apply immediately if script runs after DOM exists
   if (document.readyState !== "loading") {
     applyTheme(getPreferredTheme());
   }

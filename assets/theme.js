@@ -1,6 +1,6 @@
 (function () {
   const STORAGE_KEY = "sentryradar-theme";
-  const VISITOR_API_URL = ""; // Set to deployed Cloudflare Worker URL (e.g. https://sentryradar-visitor-counter.<account>.workers.dev/visit)
+  const VISITOR_API_URL = "https://sentryradar-visitor-counter.wdseo.workers.dev/visit";
   const VISITOR_IGNORE_KEY = "sentryradar-visitor-ignore";
   const VISITOR_SESSION_KEY = "sentryradar-visitor-counted";
   const root = document.documentElement;

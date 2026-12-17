@@ -29,6 +29,7 @@ permissions:
 jobs:
   draft-macro:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - name: Checkout base branch
         uses: actions/checkout@v4
@@ -47,6 +48,7 @@ jobs:
 
       - name: Check official feeds and generate macro drafts
         env:
+          PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash' }}

@@ -696,7 +696,7 @@ def extract_json_text(interaction: Any) -> str:
 
 
 def is_retryable_api_error(exc: Exception) -> bool:
-    """Detect HTTP 429, 503 service unavailable, or transient overload errors."""
+    """Detect HTTP 429, 503 service unavailable, timeouts, or transient overload errors."""
     msg = str(exc).lower()
     markers = (
         "429",
@@ -708,8 +708,16 @@ def is_retryable_api_error(exc: Exception) -> bool:
         "high demand",
         "unavailable",
         "overloaded",
+        "timeout",
+        "timed out",
     )
     return any(marker in msg for marker in markers)
+
+
+def is_rate_limit_error(exc: Exception) -> bool:
+    """Detect HTTP 429 / quota limit specifically to allow short same-model retry."""
+    msg = str(exc).lower()
+    return any(m in msg for m in ("429", "resource_exhausted", "rate limit", "quota"))
 
 
 def call_gemini_with_retry_and_fallback(
@@ -718,12 +726,17 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with 429/503 exponential backoff across 3-tier fallback chain."""
+    """Call Gemini models with timeout cap, fast 429 retry, and 3-tier fallback."""
     model_chain = resolve_model_chain()
     last_error: Exception | None = None
 
     for tier_idx, model_name in enumerate(model_chain):
-        for attempt, backoff_sec in enumerate((2.0, 4.0), start=1):
+        max_attempts = 2
+        for attempt in range(1, max_attempts + 1):
+            print(
+                f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
+                flush=True,
+            )
             try:
                 interaction = client.interactions.create(
                     model=model_name,
@@ -735,27 +748,29 @@ def call_gemini_with_retry_and_fallback(
                         "schema": schema,
                     },
                     store=False,
+                    timeout=45.0,
                 )
                 return extract_json_text(interaction)
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
                 if not is_retryable_api_error(exc):
                     raise
-                if attempt < 2:
-                    wait_sec = backoff_sec + random.uniform(0.0, 0.5)
+                if is_rate_limit_error(exc) and attempt < max_attempts:
+                    wait_sec = 3.0 + random.uniform(0.0, 0.5)
                     print(
-                        f"[Retry] {model_name} attempt {attempt}/2 hit transient 429/503; "
-                        f"waiting {wait_sec:.2f}s"
+                        f"[Retry] {model_name} hit 429/quota; waiting {wait_sec:.2f}s",
+                        flush=True,
                     )
                     time.sleep(wait_sec)
-                elif tier_idx + 1 < len(model_chain):
+                    continue
+                if tier_idx + 1 < len(model_chain):
                     next_model = model_chain[tier_idx + 1]
-                    wait_sec = (backoff_sec * 0.75) + random.uniform(0.0, 0.5)
                     print(
-                        f"[Fallback] {model_name} unavailable (429/503); switching to "
-                        f"{next_model} after {wait_sec:.2f}s"
+                        f"[Fallback] {model_name} unavailable/timed out; "
+                        f"switching immediately to {next_model}",
+                        flush=True,
                     )
-                    time.sleep(wait_sec)
+                break
 
     if last_error is not None:
         raise last_error

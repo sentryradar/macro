@@ -1,0 +1,81 @@
+name: Auto Draft Macro Briefings
+
+on:
+  schedule:
+    - cron: "30 14,22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      country:
+        description: "수집 대상 국가 선택"
+        required: true
+        default: "ALL"
+        type: choice
+        options:
+          - ALL
+          - US
+          - KR
+          - JP
+          - CN
+      lookback_days:
+        description: "최근 며칠간의 공식 발표를 탐색할지 지정"
+        required: false
+        default: "3"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  draft-macro:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Generate macro draft and rebuild index/sitemap
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+        run: |
+          COUNTRY="${{ github.event.inputs.country || 'ALL' }}"
+          LOOKBACK="${{ github.event.inputs.lookback_days || '3' }}"
+          python scripts/generate_macro_draft.py --country "$COUNTRY" --lookback-days "$LOOKBACK"
+          python scripts/build_index.py
+
+      - name: Create Pull Request for generated macro drafts
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "변경된 파일이 없어 PR을 생성하지 않습니다."
+            exit 0
+          fi
+
+          BRANCH_NAME="auto-macro/$(date -u +%Y%m%d-%H%M%S)-${GITHUB_RUN_ID}"
+          git config user.name "sentryradar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -b "$BRANCH_NAME"
+          git add data/ posts/ index.html sitemap.xml
+          git commit -m "[Add] auto-drafted macro indicator briefings"
+          git push -u origin "$BRANCH_NAME"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH_NAME" \
+            --title "[Auto-Draft] 거시경제 지표 브리핑 업데이트 ($(date -u +%Y-%m-%d))" \
+            --body "GitHub Actions가 US/KR/JP/CN 공식 거시지표 발표를 점검해 생성한 초안 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."

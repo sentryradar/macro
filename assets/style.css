@@ -310,6 +310,7 @@ code, pre, .mono {
 .hero-stage {
   position: relative;
   overflow: hidden;
+  padding-bottom: 2.25rem;
 }
 
 .hero-stage > .container {
@@ -984,6 +985,251 @@ tr:last-child td {
   color: var(--ink-secondary);
 }
 
+
+/* Visitor Counter Pill in Footer */
+.footer-visitors {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.22rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+}
+
+.footer-visitors strong {
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+/* Home Widgets: Market Candlestick Charts & AI Conference Calendar */
+.home-widgets {
+  padding: 1.75rem 0 3.5rem;
+}
+
+.home-section {
+  margin-top: 2.75rem;
+}
+
+.home-section:first-child {
+  margin-top: 0;
+}
+
+.widget-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.4rem;
+}
+
+.widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.95rem;
+}
+
+.widget-title-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+}
+
+.widget-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.widget-subtitle {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.index-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.9rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.index-stat-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  width: 100%;
+}
+
+.index-stat-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+}
+
+.index-stat-date {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.index-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.index-price {
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.index-delta {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.delta--up {
+  color: #059669;
+}
+
+[data-theme="dark"] .delta--up {
+  color: #34d399;
+}
+
+.delta--down {
+  color: #dc2626;
+}
+
+[data-theme="dark"] .delta--down {
+  color: #f87171;
+}
+
+.index-stat-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.chart-box {
+  width: 100%;
+  height: 300px;
+}
+
+.widget-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.conf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.conf-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  transition: border-color 0.15s ease;
+}
+
+.conf-card:hover {
+  border-color: var(--border-strong);
+}
+
+.conf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.conf-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.badge--dday {
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+}
+
+.badge--urgent {
+  background: var(--macro-soft);
+  color: var(--macro-ink);
+}
+
+.conf-link {
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.conf-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.conf-fullname {
+  margin: 0 0 0.8rem;
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.conf-meta {
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.conf-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.conf-meta-row span {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.conf-meta-row strong {
+  color: var(--ink-secondary);
+  font-weight: 500;
+  text-align: right;
+}
 /* Responsive (860px Mobile / Desktop Split) */
 @media (max-width: 860px) {
   .header-inner {
@@ -1031,8 +1277,13 @@ tr:last-child td {
 @media (max-width: 720px) {
   .grid-2,
   .grid-3,
-  .eval-grid {
+  .eval-grid,
+  .conf-grid {
     grid-template-columns: 1fr;
+  }
+
+  .chart-box {
+    height: 250px;
   }
 
   .feed-item {

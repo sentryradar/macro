@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="assets/style.css" />
   <script>
     (function(){
@@ -32,8 +32,8 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="https://sentryradar.github.io/">
-        <img class="brand-mark" src="assets/favicon.png" alt="" width="28" height="28" />
-        <span>센트리레이더</span>
+        <img class="brand-mark" src="assets/favicon.svg" alt="" width="30" height="30" />
+        <span>SENTRYRADAR</span>
       </a>
       <div class="nav-group">
         <nav aria-label="주요 메뉴">
@@ -53,9 +53,16 @@
           </span>
           <span class="theme-switch__thumb" aria-hidden="true"></span>
         </button>
-      </div>
+        <button class="mobile-menu-btn" type="button" data-mobile-menu-toggle aria-expanded="false" aria-label="메뉴 열기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+        </button>      </div>
     </div>
-  </header>
+    <nav class="mobile-drawer" data-mobile-drawer aria-label="모바일 메뉴">
+      <a href="https://sentryradar.github.io/">홈</a>
+      <a href="https://sentryradar.github.io/ai-papers/">AI 논문</a>
+      <a href="index.html" aria-current="page">거시경제</a>
+      <a href="https://sentryradar.github.io/about.html">운영 원칙</a>
+    </nav>  </header>
 
   <main>
     <div class="container">
@@ -75,10 +82,12 @@
           <button class="pill" type="button" data-country="JP">일본 (JP)</button>
           <button class="pill" type="button" data-country="CN">중국 (CN)</button>
         </div>
-        <input class="search-input" id="indicator-search" type="search" placeholder="CPI, 고용, 금통위, BoJ, NBS 검색…" aria-label="지표 검색" />
       </div>
 
-      <p class="result-count" id="result-count"></p>
+      <div class="archive-toolbar">
+        <p class="result-count" id="result-count"></p>
+        <input class="search-input" id="indicator-search" type="search" placeholder="CPI, 고용, 금통위, BoJ, NBS 검색…" aria-label="지표 검색" />
+      </div>
       <div class="archive-grid" id="indicator-list"></div>
 
       <!-- Google AdSense 슬롯 (목록 하단, 승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
@@ -98,7 +107,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>&copy; 2026 센트리레이더 &middot; 거시경제 아카이브 &middot; 투자 권유 아님</span>
+      <span>&copy; 2026 SENTRYRADAR &middot; 거시경제 아카이브 &middot; 투자 판단과 책임은 본인에게 있습니다.</span>
       <div class="footer-links">
         <a href="https://sentryradar.github.io/">홈</a>
         <a href="https://sentryradar.github.io/about.html">운영 원칙</a>

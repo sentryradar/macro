@@ -31,11 +31,46 @@
     applyTheme(next);
   }
 
+  function initMobileMenu() {
+    const btn = document.querySelector("[data-mobile-menu-toggle]");
+    const drawer = document.querySelector("[data-mobile-drawer]");
+    if (!btn || !drawer) return;
+
+    function setOpen(open) {
+      drawer.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    }
+
+    btn.addEventListener("click", function () {
+      setOpen(!drawer.classList.contains("is-open"));
+    });
+
+    drawer.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        setOpen(false);
+      });
+    });
+
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 860 && drawer.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && drawer.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme(getPreferredTheme());
     document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
       btn.addEventListener("click", toggleTheme);
     });
+    initMobileMenu();
   });
 
   if (document.readyState !== "loading") {

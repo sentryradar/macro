@@ -318,17 +318,9 @@
       }
 
       if (isDark) {
-        if (pt.accent && pt.rz > 0.15) {
-          ctx.fillStyle = "rgba(56, 189, 248, " + Math.min(0.92, alpha + 0.12).toFixed(3) + ")";
-        } else {
-          ctx.fillStyle = "rgba(226, 232, 240, " + alpha.toFixed(3) + ")";
-        }
+        ctx.fillStyle = "rgba(226, 232, 240, " + alpha.toFixed(3) + ")";
       } else {
-        if (pt.accent && pt.rz > 0.15) {
-          ctx.fillStyle = "rgba(29, 78, 216, " + Math.min(0.84, alpha + 0.1).toFixed(3) + ")";
-        } else {
-          ctx.fillStyle = "rgba(15, 23, 42, " + alpha.toFixed(3) + ")";
-        }
+        ctx.fillStyle = "rgba(15, 23, 42, " + alpha.toFixed(3) + ")";
       }
 
       ctx.beginPath();
@@ -336,9 +328,12 @@
       ctx.fill();
     }
 
-    if (lockedCountry && COUNTRY_COORDS[lockedCountry]) {
-      const target = COUNTRY_COORDS[lockedCountry];
-      const pinPt = projectGeo(
+    // Always render blue dots exclusively for the 4 tagged countries (US, KR, JP, CN)
+    const countryCodes = Object.keys(COUNTRY_COORDS);
+    for (let c = 0; c < countryCodes.length; c++) {
+      const code = countryCodes[c];
+      const target = COUNTRY_COORDS[code];
+      const cPt = projectGeo(
         target.lat * (Math.PI / 180),
         target.lon * (Math.PI / 180),
         cosCLat,
@@ -349,43 +344,46 @@
         radius,
         fov
       );
+      if (cPt.rz <= 0.05) continue;
 
-      if (pinPt.rz > 0.0) {
+      const isLocked = lockedCountry === code;
+      const pinColor = isDark ? "56, 189, 248" : "29, 78, 216";
+      ctx.save();
+      if (isLocked) {
         const ringAlpha = Math.max(0, 0.78 * (1 - pulsePhase));
-        const ringRadius = (5 + pulsePhase * 16) * pinPt.scale;
-        const pinColor = isDark ? "56, 189, 248" : "29, 78, 216";
-
-        ctx.save();
+        const ringRadius = (5 + pulsePhase * 16) * cPt.scale;
         ctx.strokeStyle = "rgba(" + pinColor + ", " + ringAlpha.toFixed(3) + ")";
         ctx.lineWidth = 1.7;
         ctx.beginPath();
-        ctx.arc(pinPt.sx, pinPt.sy, ringRadius, 0, Math.PI * 2);
+        ctx.arc(cPt.sx, cPt.sy, ringRadius, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.fillStyle = "rgba(" + pinColor + ", 0.28)";
         ctx.beginPath();
-        ctx.arc(pinPt.sx, pinPt.sy, 7 * pinPt.scale, 0, Math.PI * 2);
+        ctx.arc(cPt.sx, cPt.sy, 7 * cPt.scale, 0, Math.PI * 2);
         ctx.fill();
+      }
 
-        ctx.fillStyle = isDark ? "#38bdf8" : "#1d4ed8";
-        ctx.beginPath();
-        ctx.arc(pinPt.sx, pinPt.sy, 3.6 * pinPt.scale, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.fillStyle = isDark ? "#38bdf8" : "#1d4ed8";
+      ctx.beginPath();
+      ctx.arc(cPt.sx, cPt.sy, (isLocked ? 3.8 : 2.9) * cPt.scale, 0, Math.PI * 2);
+      ctx.fill();
 
-        ctx.strokeStyle = isDark ? "#0b0e14" : "#ffffff";
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
+      ctx.strokeStyle = isDark ? "#0b0e14" : "#ffffff";
+      ctx.lineWidth = isLocked ? 1.4 : 1.0;
+      ctx.stroke();
 
+      if (isLocked) {
         ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
-        const labelX = pinPt.sx + 10;
-        const labelY = pinPt.sy + 4;
+        const labelX = cPt.sx + 10;
+        const labelY = cPt.sy + 4;
         ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.84)" : "rgba(255, 255, 255, 0.92)";
         const textW = ctx.measureText(target.label).width;
         ctx.fillRect(labelX - 4, labelY - 11, textW + 8, 15);
         ctx.fillStyle = isDark ? "#e2e8f0" : "#0f172a";
         ctx.fillText(target.label, labelX, labelY);
-        ctx.restore();
       }
+      ctx.restore();
     }
   }
 

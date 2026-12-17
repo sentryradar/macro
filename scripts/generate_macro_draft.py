@@ -53,6 +53,20 @@ ALLOWED_OUTLETS: tuple[str, ...] = (
     "Yonhap",
     "연합뉴스",
     "닛케이",
+    "FRED",
+    "BLS",
+    "BEA",
+    "Fed",
+    "ECOS",
+    "한국은행",
+    "KOSIS",
+    "국가데이터처",
+    "BOJ",
+    "일본은행",
+    "e-Stat",
+    "NBS",
+    "PBOC",
+    "관세청",
 )
 
 BANNED_CORPORATE_TERMS: tuple[str, ...] = (
@@ -208,7 +222,7 @@ class MacroBriefItem(BaseModel):
     actual: MetricFigure
     forecast: MetricFigure
     previous: MetricFigure
-    consensus_outlets: list[str] = Field(..., min_length=2, max_length=6)
+    consensus_outlets: list[str] = Field(..., min_length=1, max_length=6)
     consensus_summary: str = Field(..., min_length=40, max_length=700)
     trend_and_base_effect: str = Field(..., min_length=40, max_length=700)
     market_reaction: MarketReactionFact | None = None
@@ -219,7 +233,7 @@ class MacroBriefItem(BaseModel):
 class MacroBatchResponse(BaseModel):
     """Top-level JSON container returned by Gemini."""
 
-    items: list[MacroBriefItem] = Field(default_factory=list, max_length=4)
+    items: list[MacroBriefItem] = Field(default_factory=list, max_length=8)
 
 
 def resolve_model_chain() -> list[str]:
@@ -659,7 +673,7 @@ def build_prompt(
     cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
         "%Y-%m-%d"
     )
-    candidates_json = json.dumps(candidates[:10], ensure_ascii=False, indent=2)
+    candidates_json = json.dumps(candidates[:16], ensure_ascii=False, indent=2)
     return (
         f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n"
         f"대상 국가 범위: {country_scope}.\n\n"
@@ -671,8 +685,8 @@ def build_prompt(
         "엄격한 작성 규칙 (Google Search 그라운딩 미사용):\n"
         "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 공식 거시경제 지표만 작성하고, 후보에 없는 수치를 절대 추측하거나 지어내지 마십시오.\n"
         "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트는 절대 포함하지 마십시오.\n"
-        "3. market_reaction(환율/금리/증시 당일 반응)은 후보 자료에 구체적 당일 변동 수치가 확인될 때만 기록하고, 확인되지 않으면 반드시 null로 두십시오.\n"
-        "4. consensus_summary는 공신력 있는 매체 2곳 이상(또는 공식 보도자료+주요 매체 교차 확인)의 공통 해석을 ~합니다/~입니다 체로 작성하십시오.\n"
+        "3. 시장 예상치(forecast)가 후보 자료에 없으면 value='미집계', note='공식 API 직접 발표 기준'으로 표기하고, 당일 환율·금리·증시 변동 수치가 확인되지 않으면 market_reaction은 반드시 null로 두십시오.\n"
+        "4. 외신 보도(Reuters·Bloomberg·WSJ·CNBC·MarketWatch·Nikkei 등)가 후보에 있으면 2곳 이상 공통 해석을 요약하고, 공식 기관(FRED·ECOS·KOSIS·e-Stat·BLS·Fed·BOJ) 발표만 확인된 경우에도 해당 1차 공식 발표 수치를 기준으로 객관적인 ~합니다/~입니다 체로 작성하십시오.\n"
         "5. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하십시오.\n"
         "6. 후보 자료 중 기사화할 만한 신규 공식 거시지표 발표가 없으면 items를 빈 배열 []로 반환하십시오.\n\n"
         f"사전 수집된 신규 후보 목록:\n{candidates_json}\n\n"
@@ -807,13 +821,13 @@ def has_verified_number(text: str | None) -> bool:
 
 
 def has_valid_consensus_outlets(outlets: list[str]) -> bool:
-    """Verify at least two distinct reputable outlets back the consensus summary."""
+    """Verify at least one allowed reputable media or official agency outlet is cited."""
     normalized = {
         outlet.strip().lower()
         for outlet in outlets
         if any(allowed.lower() in outlet.lower() for allowed in ALLOWED_OUTLETS)
     }
-    return len(normalized) >= 2
+    return len(normalized) >= 1
 
 
 def is_clean_macro_item(item: MacroBriefItem) -> bool:

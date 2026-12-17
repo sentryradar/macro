@@ -77,6 +77,12 @@
       } else if (track === "on") {
         localStorage.removeItem(VISITOR_IGNORE_KEY);
       }
+      if (track !== null && window.history && window.history.replaceState) {
+        url.searchParams.delete("track");
+        const cleanQuery = url.searchParams.toString();
+        const cleanUrl = url.pathname + (cleanQuery ? "?" + cleanQuery : "") + url.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
     } catch (e) {}
   }
 

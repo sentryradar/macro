@@ -306,11 +306,23 @@ code, pre, .mono {
   text-decoration: none;
 }
 
-/* Ambient Rotating Dotted Globe Stage (Hub Home) */
+/* Ambient Rotating Dotted Globe Stage (Hub Home & Archives) */
 .hero-stage {
   position: relative;
   overflow: hidden;
   padding-bottom: 2.25rem;
+}
+
+.hero-stage--sub {
+  margin-top: -2.5rem;
+  padding-top: 2.5rem;
+  padding-bottom: 1.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.hero-stage--sub .hero-globe-canvas {
+  top: 0;
+  height: 100%;
 }
 
 .hero-stage > .container {
@@ -321,14 +333,15 @@ code, pre, .mono {
 .hero-globe-canvas {
   position: absolute;
   top: -36px;
-  right: -40px;
-  width: min(760px, 118%);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1020px, 100%);
   height: calc(100% + 72px);
   pointer-events: none;
   z-index: 0;
-  opacity: 0.82;
-  -webkit-mask-image: radial-gradient(circle at 62% 48%, rgba(0, 0, 0, 0.96) 24%, rgba(0, 0, 0, 0.42) 60%, transparent 82%);
-  mask-image: radial-gradient(circle at 62% 48%, rgba(0, 0, 0, 0.96) 24%, rgba(0, 0, 0, 0.42) 60%, transparent 82%);
+  opacity: 0.84;
+  -webkit-mask-image: radial-gradient(circle at 74% 48%, rgba(0, 0, 0, 0.96) 24%, rgba(0, 0, 0, 0.44) 58%, transparent 82%);
+  mask-image: radial-gradient(circle at 74% 48%, rgba(0, 0, 0, 0.96) 24%, rgba(0, 0, 0, 0.44) 58%, transparent 82%);
 }
 
 /* Main Typography */

@@ -2,7 +2,7 @@ name: Auto Draft Macro Briefings
 
 on:
   schedule:
-    - cron: "30 14,22 * * 1-5"
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       country:
@@ -29,11 +29,11 @@ permissions:
 jobs:
   draft-macro:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
-      - name: Checkout main branch
+      - name: Checkout base branch
         uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
 
       - name: Set up Python 3.12
@@ -46,25 +46,32 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Generate macro draft and rebuild index/sitemap
+      - name: Check official feeds and generate macro drafts
         env:
+          PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_FINAL_FALLBACK_MODEL: ${{ vars.GEMINI_FINAL_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+          ESTAT_API_KEY: ${{ secrets.ESTAT_API_KEY }}
         run: |
           COUNTRY="${{ github.event.inputs.country || 'ALL' }}"
           LOOKBACK="${{ github.event.inputs.lookback_days || '3' }}"
           python scripts/generate_macro_draft.py --country "$COUNTRY" --lookback-days "$LOOKBACK"
-          python scripts/build_index.py
 
-      - name: Create Pull Request for generated macro drafts
+      - name: Rebuild index and create Pull Request only when drafts were created
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "변경된 파일이 없어 PR을 생성하지 않습니다."
+          if [ -z "$(git status --porcelain posts/)" ]; then
+            echo "신규 거시지표 초안이 없어 PR을 생성하지 않고 종료합니다."
             exit 0
           fi
+
+          python scripts/build_index.py
 
           BRANCH_NAME="auto-macro/$(date -u +%Y%m%d-%H%M%S)-${GITHUB_RUN_ID}"
           git config user.name "sentryradar-bot"
@@ -78,4 +85,4 @@ jobs:
             --base main \
             --head "$BRANCH_NAME" \
             --title "[Auto-Draft] 거시경제 지표 브리핑 업데이트 ($(date -u +%Y-%m-%d))" \
-            --body "GitHub Actions가 US/KR/JP/CN 공식 거시지표 발표를 점검해 생성한 초안 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."
+            --body "GitHub Actions가 US/KR/JP/CN 공식 API·RSS에서 신규 거시지표 발표를 확인해 생성한 초안 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."

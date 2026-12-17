@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+  <!-- Google tag (GTM-P6SFV6WM) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P6SFV6WM"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>[작성 템플릿] 거시경제 지표 발표 해설 — SentryRadar 거시경제</title>
@@ -8,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="stylesheet" href="../assets/style.css" />
   <script>
     (function(){
@@ -23,15 +31,15 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="https://sentryradar.github.io/">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span>SentryRadar</span>
+        <img class="brand-mark" src="../assets/favicon.svg" alt="" width="30" height="30" />
+        <span>SENTRYRADAR</span>
       </a>
       <div class="nav-group">
         <nav aria-label="주요 메뉴">
           <ul class="nav-links">
             <li><a href="https://sentryradar.github.io/">홈</a></li>
-            <li><a href="https://sentryradar.github.io/ai-papers/">AI 논문</a></li>
             <li><a href="../index.html" aria-current="page">거시경제</a></li>
+            <li><a href="https://sentryradar.github.io/ai-papers/">AI 논문</a></li>
             <li><a href="https://sentryradar.github.io/about.html">운영 원칙</a></li>
           </ul>
         </nav>
@@ -44,9 +52,15 @@
           </span>
           <span class="theme-switch__thumb" aria-hidden="true"></span>
         </button>
-      </div>
+        <button class="mobile-menu-btn" type="button" data-mobile-menu-toggle aria-expanded="false" aria-label="메뉴 열기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+        </button>      </div>
     </div>
-  </header>
+    <nav class="mobile-drawer" data-mobile-drawer aria-label="모바일 메뉴">
+      <a href="../index.html" aria-current="page">거시경제</a>
+      <a href="https://sentryradar.github.io/ai-papers/">AI 논문</a>
+      <a href="https://sentryradar.github.io/about.html">운영 원칙</a>
+    </nav>  </header>
 
   <main>
     <article class="container container--article">
@@ -139,7 +153,7 @@
       </div>
 
       <p style="font-size: 0.85rem; color: var(--ink-muted);">
-        <em>안내: 본 문서는 공식 통계 발표를 정리한 정보 자료이며 투자 권유가 아닙니다.</em>
+        <em>본 글은 공개된 자료를 바탕으로 작성된 정보 제공 목적의 콘텐츠이며, 특정 종목이나 자산의 매수·매도를 권유하지 않습니다. 최종 투자 판단과 그에 따른 결과는 투자자 본인에게 있습니다.</em>
       </p>
 
       <!-- Google AdSense 슬롯 (승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
@@ -163,10 +177,8 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>&copy; 2026 SentryRadar &middot; 거시경제 아카이브</span>
+      <span>&copy; 2026 SENTRYRADAR &middot; 투자 판단과 책임은 본인에게 있습니다.</span>
       <div class="footer-links">
-        <a href="https://sentryradar.github.io/">홈</a>
-        <a href="https://sentryradar.github.io/ai-papers/">AI 논문</a>
         <a href="https://sentryradar.github.io/privacy.html">개인정보처리방침</a>
       </div>
     </div>

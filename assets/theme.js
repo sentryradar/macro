@@ -1,5 +1,8 @@
 (function () {
   const STORAGE_KEY = "sentryradar-theme";
+  const VISITOR_API_URL = ""; // Set to deployed Cloudflare Worker URL (e.g. https://sentryradar-visitor-counter.<account>.workers.dev/visit)
+  const VISITOR_IGNORE_KEY = "sentryradar-visitor-ignore";
+  const VISITOR_SESSION_KEY = "sentryradar-visitor-counted";
   const root = document.documentElement;
 
   function getPreferredTheme() {
@@ -31,11 +34,123 @@
     applyTheme(next);
   }
 
+  function initMobileMenu() {
+    const btn = document.querySelector("[data-mobile-menu-toggle]");
+    const drawer = document.querySelector("[data-mobile-drawer]");
+    if (!btn || !drawer) return;
+
+    function setOpen(open) {
+      drawer.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
+    }
+
+    btn.addEventListener("click", function () {
+      setOpen(!drawer.classList.contains("is-open"));
+    });
+
+    drawer.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        setOpen(false);
+      });
+    });
+
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 860 && drawer.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && drawer.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
+  }
+
+  function syncVisitorTrackPreference() {
+    try {
+      const url = new URL(window.location.href);
+      const track = url.searchParams.get("track");
+      if (track === "off") {
+        localStorage.setItem(VISITOR_IGNORE_KEY, "1");
+      } else if (track === "on") {
+        localStorage.removeItem(VISITOR_IGNORE_KEY);
+      }
+    } catch (e) {}
+  }
+
+  function mountVisitorBadge() {
+    const footerInner = document.querySelector(".footer-inner");
+    if (!footerInner) return null;
+    let badge = footerInner.querySelector(".footer-visitors");
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.className = "footer-visitors";
+      badge.setAttribute("aria-label", "방문자 통계");
+      badge.innerHTML =
+        '<span>Today <strong data-visitor-role="today">&mdash;</strong></span>' +
+        '<span aria-hidden="true">&middot;</span>' +
+        '<span>Total <strong data-visitor-role="total">&mdash;</strong></span>';
+      const linksEl = footerInner.querySelector(".footer-links");
+      if (linksEl) {
+        footerInner.insertBefore(badge, linksEl);
+      } else {
+        footerInner.appendChild(badge);
+      }
+    }
+    return badge;
+  }
+
+  async function initVisitorCounter() {
+    syncVisitorTrackPreference();
+    const badge = mountVisitorBadge();
+    if (!badge || !VISITOR_API_URL) return;
+
+    let isIgnored = false;
+    let alreadyCounted = false;
+    try {
+      isIgnored = localStorage.getItem(VISITOR_IGNORE_KEY) === "1";
+      alreadyCounted = sessionStorage.getItem(VISITOR_SESSION_KEY) === "1";
+    } catch (e) {}
+
+    const isLocalHost =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      window.location.protocol === "file:";
+
+    const shouldIncrement = !isLocalHost && !isIgnored && !alreadyCounted;
+
+    try {
+      const resp = await fetch(VISITOR_API_URL, {
+        method: shouldIncrement ? "POST" : "GET",
+        cache: "no-store"
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const todayEl = badge.querySelector('[data-visitor-role="today"]');
+      const totalEl = badge.querySelector('[data-visitor-role="total"]');
+      if (todayEl && Number.isFinite(data.today)) {
+        todayEl.textContent = Number(data.today).toLocaleString("en-US");
+      }
+      if (totalEl && Number.isFinite(data.total)) {
+        totalEl.textContent = Number(data.total).toLocaleString("en-US");
+      }
+      if (shouldIncrement) {
+        try {
+          sessionStorage.setItem(VISITOR_SESSION_KEY, "1");
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme(getPreferredTheme());
     document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
       btn.addEventListener("click", toggleTheme);
     });
+    initMobileMenu();
+    initVisitorCounter();
   });
 
   if (document.readyState !== "loading") {

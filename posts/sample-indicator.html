@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[Template] Macro Indicator Explainer — SentryRadar Macro</title>
+  <meta name="description" content="Sample template for publishing US, KR, and JP macroeconomic indicator briefings." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem("sentryradar-theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="https://sentryradar.github.io/">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>SentryRadar</span>
+      </a>
+      <div class="nav-group">
+        <nav aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="https://sentryradar.github.io/">Home</a></li>
+            <li><a href="https://sentryradar.github.io/ai-papers/">AI Papers</a></li>
+            <li><a href="../index.html" aria-current="page">Macro</a></li>
+            <li><a href="https://sentryradar.github.io/about.html">About</a></li>
+          </ul>
+        </nav>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">DARK</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <article class="container container--article">
+      <div class="breadcrumb">
+        <a href="https://sentryradar.github.io/">SentryRadar</a> /
+        <a href="../index.html">Macro</a> /
+        <span>Sample Template</span>
+      </div>
+
+      <div>
+        <span class="badge badge--macro">US</span>
+        <span class="badge badge--sample">TEMPLATE</span>
+      </div>
+
+      <h1>[Indicator Name &amp; Reference Period, e.g., US CPI — Month YYYY]</h1>
+
+      <div class="article-meta">
+        <span><strong>Country:</strong> [US / KR / JP]</span>
+        <span><strong>Release Date:</strong> [YYYY-MM-DD]</span>
+        <span><strong>Agency:</strong> [BLS / BoK / BoJ / etc.]</span>
+        <span><strong>Frequency:</strong> [Monthly / Quarterly]</span>
+      </div>
+
+      <section aria-label="Headline comparison" class="grid-3">
+        <div class="metric-card">
+          <div class="metric-label">Actual (Headline)</div>
+          <div class="metric-value">[X.X%]</div>
+          <div class="metric-note">[YoY / MoM / Units]</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Consensus Forecast</div>
+          <div class="metric-value">[X.X%]</div>
+          <div class="metric-note">[Surprise: +/- X.X pp]</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Previous Print</div>
+          <div class="metric-value">[X.X%]</div>
+          <div class="metric-note">[Revised from: X.X% or N/A]</div>
+        </div>
+      </section>
+
+      <h2>What This Means</h2>
+      <div class="callout">
+        <p>
+          [Summarize the key driver behind the print—core vs. headline divergence, shelter/services vs. goods, or prior-month revisions—and what it implies for the next central bank policy meeting.]
+        </p>
+      </div>
+      <p>
+        [Add supporting context comparing the latest figure against the recent 3-month or 6-month trend, noting any seasonal distortion or base-effect shifts.]
+      </p>
+
+      <h2>Cross-Asset Impact Breakdown</h2>
+      <div class="grid-3">
+        <div class="impact-card">
+          <h3>FX</h3>
+          <p>[Directional note for USD, KRW, or JPY (e.g., DXY, USD/KRW, USD/JPY) based on rate-differential expectations.]</p>
+        </div>
+        <div class="impact-card">
+          <h3>Rates</h3>
+          <p>[Directional note for 2Y / 10Y sovereign yields, policy-path pricing, and curve slope.]</p>
+        </div>
+        <div class="impact-card">
+          <h3>Equities</h3>
+          <p>[Directional note for broad indices and rate-sensitive sectors such as growth/tech, financials, or exporters.]</p>
+        </div>
+      </div>
+
+      <h2>Sources &amp; Citations</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Document / Series</th>
+              <th>Published</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>[Issuing Agency]</td>
+              <td><a href="https://www.bls.gov/" target="_blank" rel="noopener noreferrer">[Official Release Title]</a></td>
+              <td class="num">[YYYY-MM-DD]</td>
+            </tr>
+            <tr>
+              <td>[Secondary / Reference]</td>
+              <td>[Optional benchmark series or central bank statement]</td>
+              <td class="num">[YYYY-MM-DD]</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p style="font-size: 0.85rem; color: var(--ink-muted);">
+        <em>Disclaimer: Informational briefing based on official statistical releases. Not financial or investment advice.</em>
+      </p>
+
+      <p style="margin-top: 2rem;">
+        <a href="../index.html">&larr; Back to Macro Indicator Archive</a>
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 SentryRadar &middot; Macro Archive</span>
+      <div class="footer-links">
+        <a href="https://sentryradar.github.io/">Hub</a>
+        <a href="https://sentryradar.github.io/ai-papers/">AI Papers</a>
+        <a href="https://sentryradar.github.io/privacy.html">Privacy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/theme.js"></script>
+</body>
+</html>

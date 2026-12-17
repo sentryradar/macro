@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Macro Indicator Archive — SentryRadar</title>
+  <meta name="description" content="US, South Korea, and Japan macroeconomic indicator notes grounded in official statistical releases." />
+  <link rel="canonical" href="https://sentryradar.github.io/macro/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem("sentryradar-theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="https://sentryradar.github.io/">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>SentryRadar</span>
+      </a>
+      <div class="nav-group">
+        <nav aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="https://sentryradar.github.io/">Home</a></li>
+            <li><a href="https://sentryradar.github.io/ai-papers/">AI Papers</a></li>
+            <li><a href="index.html" aria-current="page">Macro</a></li>
+            <li><a href="https://sentryradar.github.io/about.html">About</a></li>
+          </ul>
+        </nav>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">DARK</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="https://sentryradar.github.io/">SentryRadar</a> / <span>Macro</span>
+      </div>
+      <span class="eyebrow">Sub-site &middot; /macro/</span>
+      <h1>Macro Indicator Archive</h1>
+      <p class="lead">
+        Release-day briefings covering official US, South Korea (KR), and Japan (JP) economic indicators—with Headline vs Forecast vs Previous comparisons and FX, Rates, and Equity context.
+      </p>
+
+      <div class="filter-bar" role="region" aria-label="Indicator filters">
+        <div class="filter-pills" id="country-filters">
+          <button class="pill is-active" type="button" data-country="All">All</button>
+          <button class="pill" type="button" data-country="US">US</button>
+          <button class="pill" type="button" data-country="KR">KR</button>
+          <button class="pill" type="button" data-country="JP">JP</button>
+        </div>
+        <input class="search-input" id="indicator-search" type="search" placeholder="Search CPI, payrolls, BoK, BoJ..." aria-label="Search indicators" />
+      </div>
+
+      <div class="archive-grid" id="indicator-list"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 SentryRadar &middot; Macro Archive &middot; Not financial advice.</span>
+      <div class="footer-links">
+        <a href="https://sentryradar.github.io/">Hub</a>
+        <a href="https://sentryradar.github.io/ai-papers/">AI Papers</a>
+        <a href="https://sentryradar.github.io/about.html">Editorial Standard</a>
+        <a href="https://sentryradar.github.io/privacy.html">Privacy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/theme.js"></script>
+  <script>
+    // Add new macro briefings to the top of this array (newest first).
+    const INDICATORS = [
+      {
+        title: "[Template] US/KR/JP Macro Indicator Release Explainer",
+        url: "posts/sample-indicator.html",
+        date: "2026-12-17",
+        country: "US",
+        indicator: "CPI / Inflation",
+        tags: ["Template", "Sample"],
+        excerpt: "Copy this post file to publish a release note with Headline vs Forecast vs Previous cards, a 'What This Means' analysis block, FX / Rates / Equity impact cards, and primary source citations."
+      }
+    ];
+
+    let activeCountry = "All";
+    const listEl = document.getElementById("indicator-list");
+    const searchEl = document.getElementById("indicator-search");
+
+    function renderIndicators() {
+      const query = searchEl.value.trim().toLowerCase();
+      const filtered = INDICATORS.filter(function (item) {
+        const matchCountry = activeCountry === "All" || item.country === activeCountry;
+        const haystack = [item.title, item.country, item.indicator, item.tags.join(" "), item.excerpt].join(" ").toLowerCase();
+        const matchQuery = !query || haystack.includes(query);
+        return matchCountry && matchQuery;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty-state">No indicator briefings match your current filter.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(function (item) {
+        const tagBadges = item.tags.map(function (t) {
+          return '<span class="badge badge--sample">' + t + '</span>';
+        }).join(" ");
+        return (
+          '<article class="entry-card">' +
+            '<div class="entry-top">' +
+              '<span class="badge badge--macro">' + item.country + '</span>' +
+              '<span class="badge mono">' + item.indicator + '</span>' +
+              tagBadges +
+              '<span class="entry-date">' + item.date + '</span>' +
+            '</div>' +
+            '<h2 class="entry-title"><a href="' + item.url + '">' + item.title + '</a></h2>' +
+            '<p class="entry-excerpt">' + item.excerpt + '</p>' +
+          '</article>'
+        );
+      }).join("");
+    }
+
+    document.querySelectorAll("#country-filters .pill").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#country-filters .pill").forEach(function (b) {
+          b.classList.remove("is-active");
+        });
+        btn.classList.add("is-active");
+        activeCountry = btn.getAttribute("data-country");
+        renderIndicators();
+      });
+    });
+
+    searchEl.addEventListener("input", renderIndicators);
+    renderIndicators();
+  </script>
+</body>
+</html>

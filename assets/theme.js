@@ -85,7 +85,7 @@
     if (!footerInner) return null;
     let badge = footerInner.querySelector(".footer-visitors");
     if (!badge) {
-      badge = document.createElement("div");
+      badge = document.createElement("span");
       badge.className = "footer-visitors";
       badge.setAttribute("aria-label", "방문자 통계");
       badge.innerHTML =
@@ -94,7 +94,12 @@
         '<span>Total <strong data-visitor-role="total">&mdash;</strong></span>';
       const linksEl = footerInner.querySelector(".footer-links");
       if (linksEl) {
-        footerInner.insertBefore(badge, linksEl);
+        const sep = document.createElement("span");
+        sep.className = "footer-sep";
+        sep.setAttribute("aria-hidden", "true");
+        sep.innerHTML = "&middot;";
+        linksEl.appendChild(sep);
+        linksEl.appendChild(badge);
       } else {
         footerInner.appendChild(badge);
       }

@@ -106,7 +106,7 @@ code, pre, .mono {
 .container {
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding-inline: 1.75rem;
 }
 
 .container--article {
@@ -284,7 +284,7 @@ code, pre, .mono {
 
 .mobile-drawer {
   display: none;
-  padding: 0.65rem 1.25rem 0.9rem;
+  padding: 0.65rem 1.75rem 0.9rem;
   border-top: 1px solid var(--border);
   background: var(--bg);
 }
@@ -986,18 +986,24 @@ tr:last-child td {
 }
 
 
-/* Visitor Counter Pill in Footer */
+/* Plain-text Visitor Counter in Footer */
+.footer-links {
+  align-items: center;
+}
+
+.footer-sep {
+  color: var(--ink-muted);
+  user-select: none;
+}
+
 .footer-visitors {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.22rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
+  gap: 0.4rem;
   color: var(--ink-muted);
-  font-size: 0.78rem;
+  font-size: 0.81rem;
   font-family: var(--font-mono);
+  white-space: nowrap;
 }
 
 .footer-visitors strong {
@@ -1007,7 +1013,8 @@ tr:last-child td {
 
 /* Home Widgets: Market Candlestick Charts & AI Conference Calendar */
 .home-widgets {
-  padding: 1.75rem 0 3.5rem;
+  padding-top: 1.75rem;
+  padding-bottom: 3.5rem;
 }
 
 .home-section {
@@ -1128,9 +1135,41 @@ tr:last-child td {
   color: var(--ink-muted);
 }
 
-.chart-box {
+.range-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pill--sm {
+  padding: 0.22rem 0.52rem;
+  font-size: 0.74rem;
+}
+
+.chart-wrap {
+  position: relative;
   width: 100%;
   height: 300px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.chart-month-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.chart-box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
 }
 
 .widget-note {
@@ -1264,7 +1303,11 @@ tr:last-child td {
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 0.5rem;
+    gap: 0.55rem;
+  }
+
+  .footer-links {
+    justify-content: center;
   }
 
   .hero-globe-canvas {
@@ -1282,7 +1325,7 @@ tr:last-child td {
     grid-template-columns: 1fr;
   }
 
-  .chart-box {
+  .chart-wrap {
     height: 250px;
   }
 
@@ -1311,7 +1354,10 @@ tr:last-child td {
 
 @media (max-width: 480px) {
   .container {
-    padding: 0 1rem;
+    padding-inline: 1.25rem;
+  }
+  .mobile-drawer {
+    padding-inline: 1.25rem;
   }
 }
 

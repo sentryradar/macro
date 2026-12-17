@@ -27,7 +27,8 @@ POSTS_DIR = ROOT_DIR / "posts"
 
 BASE_URL = "https://sentryradar.github.io/macro"
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
-DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
+DEFAULT_FINAL_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 
 COUNTRY_LABELS: dict[str, str] = {
     "US": "미국 (US)",
@@ -219,14 +220,20 @@ class MacroBatchResponse(BaseModel):
     items: list[MacroBriefItem] = Field(default_factory=list, max_length=4)
 
 
-def resolve_models() -> tuple[str, str]:
-    """Read primary and fallback Gemini model IDs from environment variables."""
-    primary = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-    fallback = (
+def resolve_model_chain() -> list[str]:
+    """Read deduplicated 3-tier Gemini model fallback chain from env vars."""
+    raw_models = [
+        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL,
         os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
-        or DEFAULT_FALLBACK_MODEL
-    )
-    return primary, fallback
+        or DEFAULT_FALLBACK_MODEL,
+        os.getenv("GEMINI_FINAL_FALLBACK_MODEL", DEFAULT_FINAL_FALLBACK_MODEL).strip()
+        or DEFAULT_FINAL_FALLBACK_MODEL,
+    ]
+    chain: list[str] = []
+    for model_name in raw_models:
+        if model_name not in chain:
+            chain.append(model_name)
+    return chain
 
 
 def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
@@ -278,7 +285,7 @@ def fetch_fred_candidates(
                     "sort_order": "desc",
                     "limit": 2,
                 },
-                timeout=10,
+                timeout=6,
             )
             if not resp.ok:
                 continue
@@ -336,7 +343,7 @@ def fetch_ecos_candidates(
                 f"https://ecos.bok.or.kr/api/StatisticSearch/{ecos_key}/json/kr/1/5/"
                 f"{stat_code}/{cycle}/{start_str}/{end_str}/{item_code}"
             )
-            resp = requests.get(url, timeout=10)
+            resp = requests.get(url, timeout=6)
             if not resp.ok:
                 continue
             rows = resp.json().get("StatisticSearch", {}).get("row", [])
@@ -393,7 +400,7 @@ def fetch_kosis_candidates(
                 "format": "json",
                 "jsonVD": "Y",
             },
-            timeout=10,
+            timeout=6,
         )
         if resp.ok and isinstance(resp.json(), list):
             for row in resp.json()[:5]:
@@ -445,7 +452,7 @@ def fetch_estat_candidates(
                 "searchWord": "Consumer Price Index OR Labour Force OR GDP",
                 "limit": 5,
             },
-            timeout=10,
+            timeout=6,
         )
         if not resp.ok:
             return []
@@ -517,7 +524,7 @@ def fetch_rss_candidates(
             resp = requests.get(
                 feed_url,
                 headers={"User-Agent": "SentryRadarBot/1.0 (+https://sentryradar.github.io/)"},
-                timeout=10,
+                timeout=6,
             )
             if not resp.ok:
                 continue
@@ -596,7 +603,7 @@ def fetch_daily_market_context(target_country: str) -> str:
                         "sort_order": "desc",
                         "limit": 1,
                     },
-                    timeout=8,
+                    timeout=6,
                 )
                 if resp.ok:
                     obs = resp.json().get("observations", [])
@@ -619,7 +626,7 @@ def fetch_daily_market_context(target_country: str) -> str:
                     f"https://ecos.bok.or.kr/api/StatisticSearch/{ecos_key}/json/kr/1/3/"
                     f"{stat_code}/{cycle}/{start_d}/{end_d}/{item_code}"
                 )
-                resp = requests.get(url, timeout=8)
+                resp = requests.get(url, timeout=6)
                 if resp.ok:
                     rows = resp.json().get("StatisticSearch", {}).get("row", [])
                     if rows:
@@ -688,15 +695,21 @@ def extract_json_text(interaction: Any) -> str:
     return raw
 
 
-def is_rate_limit_error(exc: Exception) -> bool:
-    """Detect HTTP 429 or resource exhaustion quota errors from Gemini API."""
+def is_retryable_api_error(exc: Exception) -> bool:
+    """Detect HTTP 429, 503 service unavailable, or transient overload errors."""
     msg = str(exc).lower()
-    return (
-        "429" in msg
-        or "resource_exhausted" in msg
-        or "rate limit" in msg
-        or "quota" in msg
+    markers = (
+        "429",
+        "503",
+        "resource_exhausted",
+        "rate limit",
+        "quota",
+        "service_unavailable",
+        "high demand",
+        "unavailable",
+        "overloaded",
     )
+    return any(marker in msg for marker in markers)
 
 
 def call_gemini_with_retry_and_fallback(
@@ -705,56 +718,44 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call GEMINI_MODEL with 429 exponential backoff and Flash-Lite fallback."""
-    primary_model, fallback_model = resolve_models()
+    """Call Gemini models with 429/503 exponential backoff across 3-tier fallback chain."""
+    model_chain = resolve_model_chain()
     last_error: Exception | None = None
 
-    for attempt, backoff_sec in enumerate((2.0, 4.0, 8.0), start=1):
-        try:
-            interaction = client.interactions.create(
-                model=primary_model,
-                system_instruction=system_instruction,
-                input=prompt,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": schema,
-                },
-                store=False,
-            )
-            return extract_json_text(interaction)
-        except Exception as exc:  # noqa: BLE001
-            last_error = exc
-            if not is_rate_limit_error(exc):
-                raise
-            wait_sec = backoff_sec + random.uniform(0.0, 0.5)
-            print(
-                f"[429 Retry] {primary_model} attempt {attempt}/3 rate-limited; "
-                f"waiting {wait_sec:.2f}s"
-            )
-            time.sleep(wait_sec)
-
-    print(f"[Fallback] Switching from {primary_model} to {fallback_model} after 429 limits.")
-    for fb_attempt in range(1, 3):
-        try:
-            interaction = client.interactions.create(
-                model=fallback_model,
-                system_instruction=system_instruction,
-                input=prompt,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": schema,
-                },
-                store=False,
-            )
-            return extract_json_text(interaction)
-        except Exception as exc:  # noqa: BLE001
-            last_error = exc
-            if is_rate_limit_error(exc) and fb_attempt == 1:
-                time.sleep(4.0 + random.uniform(0.0, 0.5))
-                continue
-            raise
+    for tier_idx, model_name in enumerate(model_chain):
+        for attempt, backoff_sec in enumerate((2.0, 4.0), start=1):
+            try:
+                interaction = client.interactions.create(
+                    model=model_name,
+                    system_instruction=system_instruction,
+                    input=prompt,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema,
+                    },
+                    store=False,
+                )
+                return extract_json_text(interaction)
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                if not is_retryable_api_error(exc):
+                    raise
+                if attempt < 2:
+                    wait_sec = backoff_sec + random.uniform(0.0, 0.5)
+                    print(
+                        f"[Retry] {model_name} attempt {attempt}/2 hit transient 429/503; "
+                        f"waiting {wait_sec:.2f}s"
+                    )
+                    time.sleep(wait_sec)
+                elif tier_idx + 1 < len(model_chain):
+                    next_model = model_chain[tier_idx + 1]
+                    wait_sec = (backoff_sec * 0.75) + random.uniform(0.0, 0.5)
+                    print(
+                        f"[Fallback] {model_name} unavailable (429/503); switching to "
+                        f"{next_model} after {wait_sec:.2f}s"
+                    )
+                    time.sleep(wait_sec)
 
     if last_error is not None:
         raise last_error

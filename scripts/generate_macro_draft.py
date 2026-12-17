@@ -1,9 +1,8 @@
-"""Automated macro indicator draft generator with pre-check deduplication and 429 fallback."""
+"""Automated card-first macro indicator generator with balanced 4-country feeds."""
 
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
 import random
@@ -17,20 +16,24 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Iterator, Literal
+from urllib.parse import urlparse
 
 import requests
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-TEMPLATE_PATH = ROOT_DIR / "templates" / "macro_post.html"
 REPORTED_PATH = ROOT_DIR / "data" / "reported_macro.json"
 INDEX_DATA_PATH = ROOT_DIR / "data" / "posts_index.json"
-POSTS_DIR = ROOT_DIR / "posts"
 
-BASE_URL = "https://sentryradar.github.io/macro"
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
 DEFAULT_FINAL_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+
+ATOM_NS = "{http://www.w3.org/2005/Atom}"
+HTTP_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; SentryRadarBot/1.0; +https://sentryradar.github.io/)",
+    "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+}
 
 COUNTRY_LABELS: dict[str, str] = {
     "US": "미국 (US)",
@@ -39,34 +42,36 @@ COUNTRY_LABELS: dict[str, str] = {
     "CN": "중국 (CN)",
 }
 
-ALLOWED_OUTLETS: tuple[str, ...] = (
-    "Reuters",
-    "Bloomberg",
-    "WSJ",
-    "Wall Street Journal",
-    "CNBC",
-    "MarketWatch",
-    "Financial Times",
-    "FT",
-    "AP",
-    "Nikkei",
-    "Yonhap",
+TRUSTED_SOURCE_MARKERS: tuple[str, ...] = (
+    "fed",
+    "fomc",
+    "bls",
+    "bea",
+    "fred",
+    "ecos",
+    "bok",
+    "한국은행",
+    "kosis",
+    "국가데이터처",
+    "boj",
+    "일본은행",
+    "e-stat",
+    "nbs",
+    "pboc",
+    "관세청",
+    "reuters",
+    "bloomberg",
+    "wsj",
+    "wall street journal",
+    "cnbc",
+    "marketwatch",
+    "financial times",
+    "ft",
+    "ap",
+    "nikkei",
+    "yonhap",
     "연합뉴스",
     "닛케이",
-    "FRED",
-    "BLS",
-    "BEA",
-    "Fed",
-    "ECOS",
-    "한국은행",
-    "KOSIS",
-    "국가데이터처",
-    "BOJ",
-    "일본은행",
-    "e-Stat",
-    "NBS",
-    "PBOC",
-    "관세청",
 )
 
 BANNED_CORPORATE_TERMS: tuple[str, ...] = (
@@ -90,6 +95,7 @@ MACRO_HEADLINE_KEYWORDS: tuple[str, ...] = (
     "fed",
     "fomc",
     "boj",
+    "bok",
     "tankan",
     "sakura",
     "pboc",
@@ -104,9 +110,19 @@ MACRO_HEADLINE_KEYWORDS: tuple[str, ...] = (
     "industrial production",
     "trade balance",
     "interest rate",
+    "rate cut",
+    "rate hike",
+    "central bank",
     "reverse repo",
+    "bank of korea",
+    "china",
+    "japan",
     "물가",
     "금리",
+    "금통위",
+    "기준금리",
+    "한국은행",
+    "연준",
     "고용",
     "실업",
     "수출",
@@ -117,6 +133,7 @@ MACRO_HEADLINE_KEYWORDS: tuple[str, ...] = (
 )
 
 FRED_TRIGGER_SERIES: tuple[tuple[str, str], ...] = (
+    ("DFEDTARU", "US Federal Funds Target Range Upper Limit"),
     ("CPIAUCSL", "US CPI All Urban Consumers"),
     ("CPILFESL", "US Core CPI"),
     ("PCEPI", "US PCE Price Index"),
@@ -172,68 +189,56 @@ BANNED_SLOP_PHRASES: tuple[str, ...] = (
 )
 
 
-class MetricFigure(BaseModel):
-    """Structured numerical release card (Actual / Forecast / Previous)."""
-
-    value: str = Field(..., min_length=1, max_length=40)
-    note: str = Field(..., min_length=1, max_length=80)
-
-
-class MarketReactionFact(BaseModel):
-    """Strictly verified same-day market reaction snippets with numeric moves."""
-
-    fx: str | None = Field(default=None, max_length=220)
-    rates: str | None = Field(default=None, max_length=220)
-    equities: str | None = Field(default=None, max_length=220)
-
-
-class OfficialSourceItem(BaseModel):
-    """Official release citation table row."""
-
-    agency: str = Field(..., min_length=2, max_length=80)
-    title: str = Field(..., min_length=3, max_length=180)
-    url: str = Field(..., min_length=12, max_length=400)
-    published_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
-
-    @field_validator("url")
-    @classmethod
-    def validate_https_url(cls, value: str) -> str:
-        """Ensure official citation links use HTTP(S) URLs."""
-        cleaned = value.strip()
-        if not cleaned.startswith(("https://", "http://")):
-            raise ValueError("Source URL must begin with https:// or http://")
-        return cleaned
-
-
 class MacroBriefItem(BaseModel):
-    """Validated macro release briefing item emitted by Gemini."""
+    """Validated compressed card-first macro release item emitted by Gemini."""
 
     release_id: str = Field(
         ...,
         pattern=r"^(US|KR|JP|CN)-[A-Z0-9-]{4,48}-\d{4}-\d{2}(-\d{2})?$",
     )
     country: Literal["US", "KR", "JP", "CN"]
-    indicator_badge: str = Field(..., min_length=2, max_length=40)
-    title: str = Field(..., min_length=6, max_length=140)
-    excerpt: str = Field(..., min_length=15, max_length=220)
+    indicator_badge: str = Field(..., min_length=2, max_length=32)
+    title: str = Field(..., min_length=6, max_length=120)
     published_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
-    agency: str = Field(..., min_length=2, max_length=80)
-    frequency: str = Field(..., min_length=2, max_length=24)
-    actual: MetricFigure
-    forecast: MetricFigure
-    previous: MetricFigure
-    consensus_outlets: list[str] = Field(..., min_length=1, max_length=6)
-    consensus_summary: str = Field(..., min_length=40, max_length=700)
-    trend_and_base_effect: str = Field(..., min_length=40, max_length=700)
-    market_reaction: MarketReactionFact | None = None
-    sources: list[OfficialSourceItem] = Field(..., min_length=1, max_length=5)
+    impact: Literal["positive", "negative", "neutral"]
+    figures: str = Field(..., min_length=3, max_length=140)
+    summary: str = Field(..., min_length=25, max_length=420)
+    takeaway: str = Field(..., min_length=12, max_length=240)
+    source_name: str = Field(..., min_length=2, max_length=60)
+    source_url: str = Field(..., min_length=12, max_length=400)
     is_macro_indicator: bool = True
+
+    @field_validator("source_url")
+    @classmethod
+    def validate_source_url(cls, value: str) -> str:
+        """Validate primary official or trusted outlet URL uses HTTP(S)."""
+        cleaned = value.strip()
+        if not cleaned.startswith(("https://", "http://")):
+            raise ValueError("source_url must begin with https:// or http://")
+        host = urlparse(cleaned).netloc.lower()
+        if not host:
+            raise ValueError("source_url must include a valid host")
+        return cleaned
 
 
 class MacroBatchResponse(BaseModel):
     """Top-level JSON container returned by Gemini."""
 
-    items: list[MacroBriefItem] = Field(default_factory=list, max_length=8)
+    items: list[MacroBriefItem] = Field(default_factory=list, max_length=12)
+
+
+def strip_schema_constraints(node: Any) -> Any:
+    """Recursively strip regex and length limits to keep Gemini schema states compact."""
+    if isinstance(node, dict):
+        excluded = {"pattern", "minLength", "maxLength", "minItems", "maxItems"}
+        return {
+            key: strip_schema_constraints(value)
+            for key, value in node.items()
+            if key not in excluded
+        }
+    if isinstance(node, list):
+        return [strip_schema_constraints(item) for item in node]
+    return node
 
 
 def resolve_model_chain() -> list[str]:
@@ -253,7 +258,7 @@ def resolve_model_chain() -> list[str]:
 
 
 def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
-    """Parse RFC 2822 or ISO RSS timestamp into UTC datetime."""
+    """Parse RFC 2822 or ISO RSS/Atom timestamp into UTC datetime."""
     if not raw_date:
         return None
     cleaned = raw_date.strip()
@@ -275,7 +280,7 @@ def looks_like_macro_headline(title: str) -> bool:
     if any(term in title for term in BANNED_CORPORATE_TERMS):
         return False
     if any(bad in lowered for bad in ("earnings", "q1 ", "q2 ", "q3 ", "q4 ", "stock ", "shares ")):
-        if not any(macro in lowered for macro in ("cpi", "ppi", "gdp", "pmi", "fed", "inflation")):
+        if not any(macro in lowered for macro in ("cpi", "ppi", "gdp", "pmi", "fed", "inflation", "rate")):
             return False
     return any(kw in lowered for kw in MACRO_HEADLINE_KEYWORDS)
 
@@ -333,6 +338,7 @@ def fetch_fred_candidates(
             )
         except requests.RequestException:
             continue
+    print(f"[Feed] FRED API: {len(candidates)} unseen US series", flush=True)
     return candidates
 
 
@@ -392,6 +398,7 @@ def fetch_ecos_candidates(
             )
         except requests.RequestException:
             continue
+    print(f"[Feed] ECOS API: {len(candidates)} unseen KR series", flush=True)
     return candidates
 
 
@@ -399,7 +406,7 @@ def fetch_kosis_candidates(
     cutoff_dt: datetime,
     seen_sources: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Optional hook for KR 국가데이터처 KOSIS Open API updates when KOSIS_API_KEY is set."""
+    """Query KR 국가데이터처 KOSIS Open API updates when KOSIS_API_KEY is set."""
     kosis_key = os.getenv("KOSIS_API_KEY", "").strip()
     if not kosis_key:
         return []
@@ -419,7 +426,7 @@ def fetch_kosis_candidates(
             timeout=6,
         )
         if resp.ok and isinstance(resp.json(), list):
-            for row in resp.json()[:5]:
+            for row in resp.json()[:8]:
                 tbl_id = str(row.get("TBL_ID", "")).strip()
                 tbl_nm = str(row.get("TBL_NM", "")).strip()
                 send_de = str(row.get("SEND_DE", "")).strip()
@@ -446,6 +453,7 @@ def fetch_kosis_candidates(
                 )
     except (requests.RequestException, ValueError):
         pass
+    print(f"[Feed] KOSIS API: {len(candidates)} unseen KR tables", flush=True)
     return candidates
 
 
@@ -453,7 +461,7 @@ def fetch_estat_candidates(
     cutoff_dt: datetime,
     seen_sources: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Optional hook for JP e-Stat official API updates when ESTAT_API_KEY is set."""
+    """Query JP e-Stat official API updates when ESTAT_API_KEY is set."""
     estat_key = os.getenv("ESTAT_API_KEY", "").strip()
     if not estat_key:
         return []
@@ -503,7 +511,45 @@ def fetch_estat_candidates(
             )
     except (requests.RequestException, ValueError):
         pass
+    print(f"[Feed] e-Stat API: {len(candidates)} unseen JP tables", flush=True)
     return candidates
+
+
+def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, str]]:
+    """Extract normalized (title, link, raw_date, desc) tuples from RSS or Atom XML."""
+    records: list[tuple[str, str, str | None, str]] = []
+    rss_items = root.findall(".//item")
+    if rss_items:
+        for item_el in rss_items[:12]:
+            title_el = item_el.find("title")
+            link_el = item_el.find("link")
+            pub_el = item_el.find("pubDate")
+            desc_el = item_el.find("description")
+            title = title_el.text.strip() if title_el is not None and title_el.text else ""
+            link = link_el.text.strip() if link_el is not None and link_el.text else ""
+            raw_date = pub_el.text if pub_el is not None else None
+            desc = desc_el.text.strip() if desc_el is not None and desc_el.text else ""
+            records.append((title, link, raw_date, desc))
+        return records
+
+    for entry_el in root.findall(f".//{ATOM_NS}entry")[:12]:
+        title_el = entry_el.find(f"{ATOM_NS}title")
+        pub_el = entry_el.find(f"{ATOM_NS}published") or entry_el.find(f"{ATOM_NS}updated")
+        summary_el = entry_el.find(f"{ATOM_NS}summary") or entry_el.find(f"{ATOM_NS}content")
+        link = ""
+        for link_el in entry_el.findall(f"{ATOM_NS}link"):
+            rel = (link_el.get("rel") or "alternate").lower()
+            href = (link_el.get("href") or "").strip()
+            if href and rel == "alternate":
+                link = href
+                break
+            if href and not link:
+                link = href
+        title = title_el.text.strip() if title_el is not None and title_el.text else ""
+        raw_date = pub_el.text if pub_el is not None else None
+        desc = summary_el.text.strip() if summary_el is not None and summary_el.text else ""
+        records.append((title, link, raw_date, desc))
+    return records
 
 
 def fetch_rss_candidates(
@@ -511,17 +557,24 @@ def fetch_rss_candidates(
     cutoff_dt: datetime,
     seen_sources: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Fetch official macro RSS and Tier-2 reputable media RSS candidates."""
+    """Fetch official macro RSS/Atom and trusted global/regional media feeds."""
     rss_feeds: list[tuple[str, str, str, bool]] = [
         ("US", "연준 (Fed)", "https://www.federalreserve.gov/feeds/press_monetary.xml", False),
         ("US", "미국 노동통계국 (BLS)", "https://www.bls.gov/feed/cpi.rss", False),
         ("US", "미국 노동통계국 (BLS)", "https://www.bls.gov/feed/empsit.rss", False),
         ("US", "미국 상무부 BEA", "https://apps.bea.gov/rss/rss.xml", False),
+        ("KR", "연합뉴스 경제", "https://www.yna.co.kr/rss/economy.xml", True),
         ("JP", "일본은행 (BOJ)", "https://www.boj.or.jp/en/rss/whatsnew.xml", False),
         (
             "ALL",
             "CNBC Economy",
             "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+            True,
+        ),
+        (
+            "ALL",
+            "CNBC Asia Economy",
+            "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19832390",
             True,
         ),
         (
@@ -536,25 +589,17 @@ def fetch_rss_candidates(
     for feed_country, agency, feed_url, require_keyword in rss_feeds:
         if target_country != "ALL" and feed_country not in ("ALL", target_country):
             continue
+        added_from_feed = 0
         try:
-            resp = requests.get(
-                feed_url,
-                headers={"User-Agent": "SentryRadarBot/1.0 (+https://sentryradar.github.io/)"},
-                timeout=6,
-            )
+            resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=8)
             if not resp.ok:
+                print(f"[Feed] {agency}: HTTP {resp.status_code}", flush=True)
                 continue
             root = ET.fromstring(resp.text)
-            for item_el in root.findall(".//item")[:8]:
-                title_el = item_el.find("title")
-                link_el = item_el.find("link")
-                pub_el = item_el.find("pubDate")
-                desc_el = item_el.find("description")
-                title = title_el.text.strip() if title_el is not None and title_el.text else ""
-                link = link_el.text.strip() if link_el is not None and link_el.text else ""
+            for title, link, raw_date, desc in _extract_feed_entries(root):
                 if not title or not link:
                     continue
-                pub_dt = parse_rss_pubdate(pub_el.text if pub_el is not None else None)
+                pub_dt = parse_rss_pubdate(raw_date)
                 if pub_dt is not None and pub_dt < cutoff_dt:
                     continue
                 if require_keyword and not looks_like_macro_headline(title):
@@ -562,7 +607,6 @@ def fetch_rss_candidates(
                 source_key = f"RSS:{link}"
                 if source_key in seen_sources:
                     continue
-                desc = desc_el.text.strip() if desc_el is not None and desc_el.text else ""
                 pub_iso = (
                     pub_dt.strftime("%Y-%m-%d")
                     if pub_dt is not None
@@ -579,9 +623,62 @@ def fetch_rss_candidates(
                         "summary": re.sub(r"<[^>]+>", " ", desc)[:280].strip(),
                     }
                 )
-        except (requests.RequestException, ET.ParseError):
+                added_from_feed += 1
+            print(f"[Feed] {agency}: {added_from_feed} unseen candidate(s)", flush=True)
+        except (requests.RequestException, ET.ParseError) as exc:
+            print(f"[Feed] {agency}: skipped ({exc})", flush=True)
             continue
     return candidates
+
+
+def select_balanced_candidates(
+    raw_candidates: list[dict[str, str]],
+    target_country: str,
+    max_total: int = 24,
+) -> list[dict[str, str]]:
+    """Prevent single-country APIs from starving other countries before Gemini."""
+    sorted_all = sorted(
+        raw_candidates,
+        key=lambda item: item.get("published_date", ""),
+        reverse=True,
+    )
+    if target_country != "ALL":
+        return sorted_all[:max_total]
+
+    buckets: dict[str, list[dict[str, str]]] = {
+        "US": [],
+        "KR": [],
+        "JP": [],
+        "CN": [],
+        "ALL": [],
+    }
+    for cand in sorted_all:
+        bucket_key = cand.get("country", "ALL")
+        buckets.setdefault(bucket_key, []).append(cand)
+
+    selected: list[dict[str, str]] = []
+    seen_keys: set[str] = set()
+    quotas = [("KR", 5), ("JP", 5), ("CN", 5), ("US", 5), ("ALL", 6)]
+    for key, quota in quotas:
+        for cand in buckets.get(key, [])[:quota]:
+            if cand["source_key"] not in seen_keys:
+                selected.append(cand)
+                seen_keys.add(cand["source_key"])
+
+    if len(selected) < max_total:
+        for cand in sorted_all:
+            if cand["source_key"] not in seen_keys:
+                selected.append(cand)
+                seen_keys.add(cand["source_key"])
+            if len(selected) >= max_total:
+                break
+
+    by_country: dict[str, int] = {}
+    for cand in selected:
+        c_key = cand.get("country", "ALL")
+        by_country[c_key] = by_country.get(c_key, 0) + 1
+    print(f"[Candidates] balanced={len(selected)} by_country={by_country}", flush=True)
+    return selected[:max_total]
 
 
 def collect_macro_candidates(
@@ -589,18 +686,18 @@ def collect_macro_candidates(
     lookback_days: int,
     seen_sources: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Collect unseen macro release candidates across official APIs and RSS before Gemini."""
+    """Collect balanced unseen macro candidates across official APIs and RSS before Gemini."""
     cutoff_dt = datetime.now(timezone.utc) - timedelta(days=lookback_days)
-    candidates: list[dict[str, str]] = []
+    raw_candidates: list[dict[str, str]] = []
     if target_country in ("ALL", "US"):
-        candidates.extend(fetch_fred_candidates(cutoff_dt, seen_sources))
+        raw_candidates.extend(fetch_fred_candidates(cutoff_dt, seen_sources))
     if target_country in ("ALL", "KR"):
-        candidates.extend(fetch_ecos_candidates(cutoff_dt, seen_sources))
-        candidates.extend(fetch_kosis_candidates(cutoff_dt, seen_sources))
+        raw_candidates.extend(fetch_ecos_candidates(cutoff_dt, seen_sources))
+        raw_candidates.extend(fetch_kosis_candidates(cutoff_dt, seen_sources))
     if target_country in ("ALL", "JP"):
-        candidates.extend(fetch_estat_candidates(cutoff_dt, seen_sources))
-    candidates.extend(fetch_rss_candidates(target_country, cutoff_dt, seen_sources))
-    return candidates
+        raw_candidates.extend(fetch_estat_candidates(cutoff_dt, seen_sources))
+    raw_candidates.extend(fetch_rss_candidates(target_country, cutoff_dt, seen_sources))
+    return select_balanced_candidates(raw_candidates, target_country)
 
 
 def fetch_daily_market_context(target_country: str) -> str:
@@ -634,13 +731,13 @@ def fetch_daily_market_context(target_country: str) -> str:
     ecos_key = os.getenv("ECOS_API_KEY", "").strip()
     if ecos_key and target_country in ("ALL", "KR"):
         now_utc = datetime.now(timezone.utc)
-        start_d = (now_utc - timedelta(days=7)).strftime("%Y%m%d")
-        end_d = now_utc.strftime("%Y%m%d")
+        start_str = (now_utc - timedelta(days=14)).strftime("%Y%m%d")
+        end_str = now_utc.strftime("%Y%m%d")
         for stat_code, cycle, item_code, label in ECOS_DAILY_CONTEXT_SERIES:
             try:
                 url = (
-                    f"https://ecos.bok.or.kr/api/StatisticSearch/{ecos_key}/json/kr/1/3/"
-                    f"{stat_code}/{cycle}/{start_d}/{end_d}/{item_code}"
+                    f"https://ecos.bok.or.kr/api/StatisticSearch/{ecos_key}/json/kr/1/5/"
+                    f"{stat_code}/{cycle}/{start_str}/{end_str}/{item_code}"
                 )
                 resp = requests.get(url, timeout=6)
                 if resp.ok:
@@ -663,7 +760,7 @@ def build_prompt(
     candidates: list[dict[str, str]],
     daily_context: str,
 ) -> str:
-    """Build strict grounded prompt from pre-collected official API & RSS candidates."""
+    """Build strict grounded prompt for Hydrogen compressed card-first macro briefings."""
     country_scope = (
         "US, KR, JP, CN 전체"
         if target_country == "ALL"
@@ -673,7 +770,7 @@ def build_prompt(
     cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
         "%Y-%m-%d"
     )
-    candidates_json = json.dumps(candidates[:16], ensure_ascii=False, indent=2)
+    candidates_json = json.dumps(candidates, ensure_ascii=False, indent=2)
     return (
         f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n"
         f"대상 국가 범위: {country_scope}.\n\n"
@@ -682,13 +779,14 @@ def build_prompt(
         "- 한국(KR): 한국은행 ECOS, 국가데이터처 KOSIS(구 통계청), 산업통상부(구 산업통상자원부), 재정경제부·기획예산처(구 기획재정부), 관세청\n"
         "- 일본(JP): 일본은행(BOJ), 총무성, 내각부, 경제산업성(METI), 재무성\n"
         "- 중국(CN): 국가통계국(NBS), 인민은행(PBOC — 익일물 역레포 금리 및 LPR), 해관총서(GACC), RatingDog China PMI(구 차이신 PMI)\n\n"
-        "엄격한 작성 규칙 (Google Search 그라운딩 미사용):\n"
-        "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 공식 거시경제 지표만 작성하고, 후보에 없는 수치를 절대 추측하거나 지어내지 마십시오.\n"
+        "카드 압축 작성 및 출판 원칙 (Google Search 그라운딩 미사용):\n"
+        "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 US/KR/JP/CN 공식 거시지표·통화정책·물가·고용·금리 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
         "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트는 절대 포함하지 마십시오.\n"
-        "3. 시장 예상치(forecast)가 후보 자료에 없으면 value='미집계', note='공식 API 직접 발표 기준'으로 표기하고, 당일 환율·금리·증시 변동 수치가 확인되지 않으면 market_reaction은 반드시 null로 두십시오.\n"
-        "4. 외신 보도(Reuters·Bloomberg·WSJ·CNBC·MarketWatch·Nikkei 등)가 후보에 있으면 2곳 이상 공통 해석을 요약하고, 공식 기관(FRED·ECOS·KOSIS·e-Stat·BLS·Fed·BOJ) 발표만 확인된 경우에도 해당 1차 공식 발표 수치를 기준으로 객관적인 ~합니다/~입니다 체로 작성하십시오.\n"
-        "5. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하십시오.\n"
-        "6. 후보 자료 중 기사화할 만한 신규 공식 거시지표 발표가 없으면 items를 빈 배열 []로 반환하십시오.\n\n"
+        "3. 신뢰 출처 즉시 출판 원칙: 복수 매체 교차검증이 가능할 때는 함께 반영하되, 공식 기관(Fed·BLS·BEA·FRED·한국은행 ECOS·국가데이터처 KOSIS·BOJ·e-Stat·NBS·PBOC)이나 최상위 신뢰 언론사(Reuters·Bloomberg·WSJ·CNBC·FT·MarketWatch·Nikkei·연합뉴스)가 단독 보도한 중요 거시지표/금리 결정도 바로 출판하십시오.\n"
+        "4. 카드 압축 원칙: 별도 상세 페이지 없이 카드 한 장으로 핵심을 읽을 수 있게 summary는 2~3문장의 객관적 ~합니다/~입니다 체로 압축하고, figures는 '실제 X · 예상 Y · 이전 Z' 형태로 한 줄 요약(예상치가 없으면 '실제 X · 이전 Z')하며, takeaway에는 환율·금리·경기에 미치는 1줄 경제 시사점을 작성하십시오.\n"
+        "5. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
+        "6. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 4개국에서 고르게 중요 발표가 발견되면 최대 12건까지 모두 포함하십시오.\n"
+        "7. 해당 기준에 맞는 신규 발표가 없으면 items를 []로 반환하십시오.\n\n"
         f"사전 수집된 신규 후보 목록:\n{candidates_json}\n\n"
         f"당일 공식 금리·스프레드 참고 수치:\n{daily_context}\n"
     )
@@ -813,137 +911,24 @@ def call_gemini_with_retry_and_fallback(
     return ""
 
 
-def has_verified_number(text: str | None) -> bool:
-    """Return True when text contains at least one concrete numeric figure."""
-    if not text:
-        return False
-    return bool(re.search(r"\d", text))
-
-
-def has_valid_consensus_outlets(outlets: list[str]) -> bool:
-    """Verify at least one allowed reputable media or official agency outlet is cited."""
-    normalized = {
-        outlet.strip().lower()
-        for outlet in outlets
-        if any(allowed.lower() in outlet.lower() for allowed in ALLOWED_OUTLETS)
-    }
-    return len(normalized) >= 1
+def has_trusted_source(source_name: str, source_url: str) -> bool:
+    """Verify source_name or URL host comes from a primary agency or trusted media."""
+    combined = f"{source_name} {urlparse(source_url).netloc}".lower()
+    return any(marker in combined for marker in TRUSTED_SOURCE_MARKERS)
 
 
 def is_clean_macro_item(item: MacroBriefItem) -> bool:
-    """Apply deterministic inclusion, anti-corporate, and anti-slop checks."""
+    """Apply inclusion, single-trusted-source, anti-corporate, and anti-slop checks."""
     if not item.is_macro_indicator:
         return False
-    if not has_valid_consensus_outlets(item.consensus_outlets):
+    if not has_trusted_source(item.source_name, item.source_url):
         return False
-    joined_text = " ".join(
-        [
-            item.title,
-            item.excerpt,
-            item.consensus_summary,
-            item.trend_and_base_effect,
-        ]
-    )
+    joined_text = " ".join([item.title, item.figures, item.summary, item.takeaway])
     if any(term in joined_text for term in BANNED_CORPORATE_TERMS):
         return False
     if any(phrase in joined_text for phrase in BANNED_SLOP_PHRASES):
         return False
     return True
-
-
-def build_market_reaction_html(reaction: MarketReactionFact | None) -> str:
-    """Render verified same-day market reaction section or omit it completely."""
-    if reaction is None:
-        return ""
-    cards: list[tuple[str, str]] = []
-    if has_verified_number(reaction.fx):
-        cards.append(("환율 (FX)", reaction.fx or ""))
-    if has_verified_number(reaction.rates):
-        cards.append(("금리 · 채권", reaction.rates or ""))
-    if has_verified_number(reaction.equities):
-        cards.append(("증시 (Equities)", reaction.equities or ""))
-
-    if not cards:
-        return ""
-
-    card_html = "\n".join(
-        [
-            (
-                '        <div class="impact-card">\n'
-                f"          <h3>{html.escape(label)}</h3>\n"
-                f"          <p>{html.escape(body)}</p>\n"
-                "        </div>"
-            )
-            for label, body in cards
-        ]
-    )
-    return (
-        '      <h2>발표 직후 시장 반응 (팩트)</h2>\n'
-        '      <div class="grid-3">\n'
-        f"{card_html}\n"
-        "      </div>\n"
-    )
-
-
-def build_source_rows_html(sources: list[OfficialSourceItem]) -> str:
-    """Render official citation table rows with escaped labels and links."""
-    rows: list[str] = []
-    for src in sources:
-        agency = html.escape(src.agency)
-        title = html.escape(src.title)
-        url = html.escape(src.url, quote=True)
-        pub_date = html.escape(src.published_date)
-        rows.append(
-            "            <tr>\n"
-            f"              <td>{agency}</td>\n"
-            f'              <td><a href="{url}" target="_blank" rel="noopener noreferrer">{title}</a></td>\n'
-            f'              <td class="num">{pub_date}</td>\n'
-            "            </tr>"
-        )
-    return "\n".join(rows)
-
-
-def render_macro_post_html(item: MacroBriefItem, slug: str) -> str:
-    """Inject validated data into the locked macro post template."""
-    template = TEMPLATE_PATH.read_text(encoding="utf-8")
-    country_label = COUNTRY_LABELS[item.country]
-    canonical_url = f"{BASE_URL}/posts/{slug}.html"
-    market_section = build_market_reaction_html(item.market_reaction)
-    source_rows = build_source_rows_html(item.sources)
-
-    replacements = {
-        "{{TITLE}}": html.escape(item.title),
-        "{{META_DESCRIPTION}}": html.escape(item.excerpt),
-        "{{CANONICAL_URL}}": html.escape(canonical_url, quote=True),
-        "{{COUNTRY_LABEL}}": html.escape(country_label),
-        "{{INDICATOR_BADGE}}": html.escape(item.indicator_badge),
-        "{{PUBLISHED_DATE}}": html.escape(item.published_date),
-        "{{AGENCY}}": html.escape(item.agency),
-        "{{FREQUENCY}}": html.escape(item.frequency),
-        "{{ACTUAL_VALUE}}": html.escape(item.actual.value),
-        "{{ACTUAL_NOTE}}": html.escape(item.actual.note),
-        "{{FORECAST_VALUE}}": html.escape(item.forecast.value),
-        "{{FORECAST_NOTE}}": html.escape(item.forecast.note),
-        "{{PREVIOUS_VALUE}}": html.escape(item.previous.value),
-        "{{PREVIOUS_NOTE}}": html.escape(item.previous.note),
-        "{{CONSENSUS_SUMMARY}}": html.escape(item.consensus_summary),
-        "{{TREND_AND_BASE_EFFECT}}": html.escape(item.trend_and_base_effect),
-        "{{MARKET_REACTION_SECTION}}": market_section,
-        "{{SOURCE_ROWS}}": source_rows,
-    }
-    output = template
-    for placeholder, value in replacements.items():
-        output = output.replace(placeholder, value)
-    return output
-
-
-def slugify_release(item: MacroBriefItem) -> str:
-    """Create a deterministic filename slug for a macro release."""
-    date_part = item.published_date.replace("-", "")
-    cleaned_id = re.sub(r"[^a-z0-9-]+", "-", item.release_id.lower()).strip("-")
-    if cleaned_id.startswith(date_part):
-        return cleaned_id
-    return f"{date_part}-{cleaned_id}"
 
 
 def load_reported() -> dict[str, Any]:
@@ -963,20 +948,6 @@ def load_posts_index() -> dict[str, Any]:
     return json.loads(INDEX_DATA_PATH.read_text(encoding="utf-8"))
 
 
-def strip_schema_constraints(node: Any) -> Any:
-    """Recursively remove regex and length constraints to keep Gemini schemas compact."""
-    if isinstance(node, dict):
-        excluded = {"pattern", "minLength", "maxLength", "minItems", "maxItems"}
-        return {
-            key: strip_schema_constraints(value)
-            for key, value in node.items()
-            if key not in excluded
-        }
-    if isinstance(node, list):
-        return [strip_schema_constraints(item) for item in node]
-    return node
-
-
 def request_gemini_macro_items(
     target_country: str,
     lookback_days: int,
@@ -991,7 +962,7 @@ def request_gemini_macro_items(
 
     client = genai.Client(api_key=api_key)
     system_instruction = (
-        "당신은 미국·한국·일본·중국 거시경제 공식 통계만 다루는 중립적 리서치 에디터입니다. "
+        "당신은 미국·한국·일본·중국 거시경제 공식 통계와 통화정책을 압축 요약하는 중립적 리서치 에디터입니다. "
         "모든 문장은 사실에 근거한 객관적 ~합니다/~입니다 체로만 작성하고, "
         "개별 기업 실적이나 근거 없는 가격 전망은 절대 생성하지 마십시오."
     )
@@ -1014,8 +985,8 @@ def request_gemini_macro_items(
         try:
             validated_items.append(MacroBriefItem.model_validate(raw_item))
         except ValidationError as exc:
-            print(f"[SKIP invalid schema item] {exc}")
-    return validated_items[:8]
+            print(f"[SKIP invalid schema item] {exc}", flush=True)
+    return validated_items[:12]
 
 
 def fixture_macro_items() -> list[MacroBriefItem]:
@@ -1026,33 +997,16 @@ def fixture_macro_items() -> list[MacroBriefItem]:
             country="US",
             indicator_badge="CPI · 물가",
             title="미국 2026년 12월 소비자물가지수(CPI) 발표 요약",
-            excerpt="미 노동통계국(BLS) 12월 CPI는 전년비 2.7%를 기록해 시장 예상치에 부합했습니다.",
             published_date="2026-12-17",
-            agency="미국 노동통계국 (BLS)",
-            frequency="월간",
-            actual=MetricFigure(value="2.7%", note="전년 동월 대비 / 전월비 +0.2%"),
-            forecast=MetricFigure(value="2.7%", note="컨센서스 부합 (0.0%p)"),
-            previous=MetricFigure(value="2.6%", note="수정 없음"),
-            consensus_outlets=["Reuters", "Bloomberg", "CNBC"],
-            consensus_summary=(
-                "Reuters와 Bloomberg는 에너지 품목 둔화에도 주거비와 서비스 물가가 "
-                "전체 상승 압력의 상당 부분을 유지했다고 해석했습니다. WSJ와 CNBC 역시 "
-                "근원 CPI 흐름이 완만한 둔화 경로에서 크게 벗어나지 않았다고 정리했습니다."
+            impact="positive",
+            figures="실제 2.7% · 예상 2.7% · 이전 2.6%",
+            summary=(
+                "미 노동통계국(BLS) 12월 CPI는 전년비 2.7%로 시장 예상치에 부합했습니다. "
+                "주거비 상승 폭이 점진적으로 둔화되면서 근원 물가의 하향 안정 흐름이 유지되었습니다."
             ),
-            trend_and_base_effect=(
-                "최근 6개월간 헤드라인 CPI는 2.5%~2.8% 구간에서 등락을 반복하고 있습니다. "
-                "전년 동기 에너지 가격 하락분에 따른 기저효과가 일부 반영되며 전년비 수치가 "
-                "소폭 높아졌으나, 월간 변동 폭 자체는 안정적인 범위에 머물렀습니다."
-            ),
-            market_reaction=None,
-            sources=[
-                OfficialSourceItem(
-                    agency="미국 노동통계국 (BLS)",
-                    title="Consumer Price Index Summary",
-                    url="https://www.bls.gov/cpi/",
-                    published_date="2026-12-17",
-                )
-            ],
+            takeaway="물가 경로가 예상 범위 내에 머물면서 연준 통화정책 불확실성이 완화되는 우호적 신호입니다.",
+            source_name="미국 노동통계국 (BLS)",
+            source_url="https://www.bls.gov/cpi/",
             is_macro_indicator=True,
         )
     ]
@@ -1060,7 +1014,7 @@ def fixture_macro_items() -> list[MacroBriefItem]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for the macro draft script."""
-    parser = argparse.ArgumentParser(description="Generate SentryRadar macro briefing drafts.")
+    parser = argparse.ArgumentParser(description="Generate SentryRadar card-first macro briefings.")
     parser.add_argument(
         "--country",
         choices=["ALL", "US", "KR", "JP", "CN"],
@@ -1076,13 +1030,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--dry-run-fixture",
         action="store_true",
-        help="Run offline template/index verification with built-in fixture data.",
+        help="Run offline verification with built-in fixture data.",
     )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Pre-check feeds, call Gemini only on new macro releases, and emit HTML drafts."""
+    """Pre-check feeds, call Gemini only on unseen releases, and update posts_index.json."""
     args = parse_args(argv)
     reported_payload = load_reported()
     reported_map: dict[str, Any] = reported_payload.setdefault("reported", {})
@@ -1101,51 +1055,50 @@ def main(argv: list[str] | None = None) -> int:
 
     index_payload = load_posts_index()
     index_items: list[dict[str, Any]] = index_payload.setdefault("items", [])
-    existing_urls = {str(entry.get("url", "")) for entry in index_items}
+    existing_ids = {str(entry.get("id", "")) for entry in index_items}
+    existing_urls = {str(entry.get("source_url", "")) for entry in index_items}
 
     created_count = 0
-    POSTS_DIR.mkdir(parents=True, exist_ok=True)
     now_iso = datetime.now(timezone.utc).isoformat()
 
     for item in macro_items:
-        if item.release_id in reported_map:
-            print(f"[SKIP duplicate] {item.release_id}")
+        if item.release_id in reported_map or item.release_id in existing_ids:
+            print(f"[SKIP duplicate id] {item.release_id}")
+            continue
+        if item.source_url in existing_urls:
+            print(f"[SKIP duplicate source_url] {item.source_url}")
             continue
         if not is_clean_macro_item(item):
             print(f"[SKIP filtered] {item.release_id} did not pass macro quality guard")
             continue
 
-        slug = slugify_release(item)
-        rel_url = f"posts/{slug}.html"
-        post_path = POSTS_DIR / f"{slug}.html"
-        if rel_url in existing_urls or post_path.exists():
-            print(f"[SKIP existing file] {rel_url}")
-            continue
-
-        rendered_html = render_macro_post_html(item, slug)
-        post_path.write_text(rendered_html, encoding="utf-8")
-
         reported_map[item.release_id] = {
             "title": item.title,
             "country": item.country,
             "published_date": item.published_date,
-            "url": rel_url,
+            "source_url": item.source_url,
             "recorded_at": now_iso,
         }
         index_items.insert(
             0,
             {
+                "id": item.release_id,
                 "title": item.title,
-                "url": rel_url,
                 "date": item.published_date,
                 "country": item.country,
                 "indicator": item.indicator_badge,
-                "excerpt": item.excerpt,
+                "impact": item.impact,
+                "figures": item.figures,
+                "summary": item.summary,
+                "takeaway": item.takeaway,
+                "source_name": item.source_name,
+                "source_url": item.source_url,
             },
         )
-        existing_urls.add(rel_url)
+        existing_ids.add(item.release_id)
+        existing_urls.add(item.source_url)
         created_count += 1
-        print(f"[CREATED] {rel_url}")
+        print(f"[CREATED] {item.release_id} ({item.country} / {item.impact})")
 
     if created_count > 0:
         for cand in candidates_to_record:
@@ -1159,7 +1112,7 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
         )
     else:
-        print("No new verified macro indicator posts created.")
+        print("No new verified macro indicator items created.")
     return 0
 
 

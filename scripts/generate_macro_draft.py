@@ -534,8 +534,12 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
 
     for entry_el in root.findall(f".//{ATOM_NS}entry")[:12]:
         title_el = entry_el.find(f"{ATOM_NS}title")
-        pub_el = entry_el.find(f"{ATOM_NS}published") or entry_el.find(f"{ATOM_NS}updated")
-        summary_el = entry_el.find(f"{ATOM_NS}summary") or entry_el.find(f"{ATOM_NS}content")
+        pub_el = entry_el.find(f"{ATOM_NS}published")
+        if pub_el is None:
+            pub_el = entry_el.find(f"{ATOM_NS}updated")
+        summary_el = entry_el.find(f"{ATOM_NS}summary")
+        if summary_el is None:
+            summary_el = entry_el.find(f"{ATOM_NS}content")
         link = ""
         for link_el in entry_el.findall(f"{ATOM_NS}link"):
             rel = (link_el.get("rel") or "alternate").lower()
@@ -859,7 +863,7 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with 75s wall-clock cap, fast 429 retry, and 3-tier fallback."""
+    """Call Gemini models with 90s wall-clock cap, low thinking, and 3-tier fallback."""
     model_chain = resolve_model_chain()
     last_error: Exception | None = None
 
@@ -871,18 +875,22 @@ def call_gemini_with_retry_and_fallback(
                 flush=True,
             )
             try:
-                with _wall_clock_timeout(75):
+                with _wall_clock_timeout(90):
                     interaction = client.interactions.create(
                         model=model_name,
                         system_instruction=system_instruction,
                         input=prompt,
+                        generation_config={
+                            "thinking_level": "low",
+                            "max_output_tokens": 4096,
+                        },
                         response_format={
                             "type": "text",
                             "mime_type": "application/json",
                             "schema": schema,
                         },
                         store=False,
-                        timeout=45.0,
+                        timeout=60.0,
                     )
                 return extract_json_text(interaction)
             except Exception as exc:  # noqa: BLE001
@@ -900,7 +908,8 @@ def call_gemini_with_retry_and_fallback(
                 if tier_idx + 1 < len(model_chain):
                     next_model = model_chain[tier_idx + 1]
                     print(
-                        f"[Fallback] {model_name} unavailable/timed out; "
+                        f"[Fallback] {model_name} failed "
+                        f"({type(exc).__name__}: {str(exc)[:160]}); "
                         f"switching immediately to {next_model}",
                         flush=True,
                     )

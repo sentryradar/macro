@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Iterator, Literal
 
 import requests
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_PATH = ROOT_DIR / "templates" / "macro_post.html"
@@ -963,6 +963,20 @@ def load_posts_index() -> dict[str, Any]:
     return json.loads(INDEX_DATA_PATH.read_text(encoding="utf-8"))
 
 
+def strip_schema_constraints(node: Any) -> Any:
+    """Recursively remove regex and length constraints to keep Gemini schemas compact."""
+    if isinstance(node, dict):
+        excluded = {"pattern", "minLength", "maxLength", "minItems", "maxItems"}
+        return {
+            key: strip_schema_constraints(value)
+            for key, value in node.items()
+            if key not in excluded
+        }
+    if isinstance(node, list):
+        return [strip_schema_constraints(item) for item in node]
+    return node
+
+
 def request_gemini_macro_items(
     target_country: str,
     lookback_days: int,
@@ -986,12 +1000,22 @@ def request_gemini_macro_items(
         client=client,
         system_instruction=system_instruction,
         prompt=build_prompt(target_country, lookback_days, candidates, daily_context),
-        schema=MacroBatchResponse.model_json_schema(),
+        schema=strip_schema_constraints(MacroBatchResponse.model_json_schema()),
     )
     if not raw_json:
         return []
-    parsed = MacroBatchResponse.model_validate_json(raw_json)
-    return parsed.items
+    payload = json.loads(raw_json)
+    raw_items = payload.get("items", []) if isinstance(payload, dict) else []
+    if not isinstance(raw_items, list):
+        return []
+
+    validated_items: list[MacroBriefItem] = []
+    for raw_item in raw_items:
+        try:
+            validated_items.append(MacroBriefItem.model_validate(raw_item))
+        except ValidationError as exc:
+            print(f"[SKIP invalid schema item] {exc}")
+    return validated_items[:8]
 
 
 def fixture_macro_items() -> list[MacroBriefItem]:

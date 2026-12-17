@@ -115,9 +115,9 @@
     JP: { lat: 35.68, lon: 139.69, label: "JP" },
     CN: { lat: 39.9, lon: 116.4, label: "CN" }
   };
-  const TILT = 21.5 * (Math.PI / 180);
-  const cosTilt = Math.cos(TILT);
-  const sinTilt = Math.sin(TILT);
+  const DEFAULT_TILT = 21.5 * (Math.PI / 180);
+  let currentTilt = DEFAULT_TILT;
+  let targetTilt = DEFAULT_TILT;
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function resize() {
@@ -130,11 +130,11 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function projectPoint(px, py, pz, cosA, sinA, cx, cy, radius, fov) {
+  function projectPoint(px, py, pz, cosA, sinA, cosT, sinT, cx, cy, radius, fov) {
     const rx = px * cosA - pz * sinA;
     const rz0 = px * sinA + pz * cosA;
-    const ry = py * cosTilt - rz0 * sinTilt;
-    const rz = py * sinTilt + rz0 * cosTilt;
+    const ry = py * cosT - rz0 * sinT;
+    const rz = py * sinT + rz0 * cosT;
     const scale = fov / (fov - rz * radius);
     return {
       sx: cx + rx * radius * scale,
@@ -144,7 +144,7 @@
     };
   }
 
-  function drawGraticule(cx, cy, radius, fov, cosA, sinA, isDark) {
+  function drawGraticule(cx, cy, radius, fov, cosA, sinA, cosT, sinT, isDark) {
     ctx.save();
     // Subtle outer sphere rim so the Earth silhouette reads unmistakably
     ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.11)";
@@ -165,7 +165,7 @@
       ctx.beginPath();
       for (let s = 0; s <= 72; s++) {
         const lam = (s / 72) * Math.PI * 2;
-        const pt = projectPoint(Math.cos(lam) * pr, py, Math.sin(lam) * pr, cosA, sinA, cx, cy, radius, fov);
+        const pt = projectPoint(Math.cos(lam) * pr, py, Math.sin(lam) * pr, cosA, sinA, cosT, sinT, cx, cy, radius, fov);
         if (pt.rz > -0.05) {
           if (!drawing) {
             ctx.moveTo(pt.sx, pt.sy);
@@ -190,7 +190,7 @@
       for (let s = 0; s <= 48; s++) {
         const phi = -Math.PI / 2 + (s / 48) * Math.PI;
         const pr = Math.cos(phi);
-        const pt = projectPoint(cosL * pr, -Math.sin(phi), sinL * pr, cosA, sinA, cx, cy, radius, fov);
+        const pt = projectPoint(cosL * pr, -Math.sin(phi), sinL * pr, cosA, sinA, cosT, sinT, cx, cy, radius, fov);
         if (pt.rz > -0.05) {
           if (!drawing) {
             ctx.moveTo(pt.sx, pt.sy);
@@ -213,12 +213,14 @@
 
     const isSubHero = !!(canvas.parentElement && canvas.parentElement.classList.contains("hero-stage--sub"));
     const cx = width >= 760 ? width * 0.74 : width * 0.62;
-    const cy = isSubHero ? height * 0.58 : height * 0.5;
-    const radius = Math.min(width, height) * (isSubHero ? 0.39 : 0.44);
+    const cy = isSubHero ? height * 0.52 : height * 0.5;
+    const radius = Math.min(width, height) * (isSubHero ? 0.41 : 0.44);
     const fov = radius * 3.2;
 
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
+    const cosT = Math.cos(currentTilt);
+    const sinT = Math.sin(currentTilt);
 
     const halo = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius * 1.12);
     if (isDark) {
@@ -235,12 +237,12 @@
     ctx.arc(cx, cy, radius * 1.12, 0, Math.PI * 2);
     ctx.fill();
 
-    drawGraticule(cx, cy, radius, fov, cosA, sinA, isDark);
+    drawGraticule(cx, cy, radius, fov, cosA, sinA, cosT, sinT, isDark);
 
     const projected = [];
     for (let i = 0; i < POINTS.length; i++) {
       const p = POINTS[i];
-      const pt = projectPoint(p.x, p.y, p.z, cosA, sinA, cx, cy, radius, fov);
+      const pt = projectPoint(p.x, p.y, p.z, cosA, sinA, cosT, sinT, cx, cy, radius, fov);
       pt.land = p.land;
       pt.accent = p.accent;
       projected.push(pt);
@@ -292,6 +294,8 @@
         Math.sin(lam) * Math.cos(phi),
         cosA,
         sinA,
+        cosT,
+        sinT,
         cx,
         cy,
         radius,
@@ -345,6 +349,7 @@
   }
 
   function tick() {
+    currentTilt += (targetTilt - currentTilt) * 0.1;
     if (lockedCountry && targetAngle !== null) {
       const diff = shortestAngleDelta(angle, targetAngle);
       angle += diff * 0.1;
@@ -361,15 +366,19 @@
       if (!code || !COUNTRY_COORDS[code]) {
         lockedCountry = null;
         targetAngle = null;
+        targetTilt = DEFAULT_TILT;
         drawFrame();
         return;
       }
       lockedCountry = code;
+      const phi = COUNTRY_COORDS[code].lat * (Math.PI / 180);
       const lam = COUNTRY_COORDS[code].lon * (Math.PI / 180);
       targetAngle = Math.PI / 2 - lam;
+      targetTilt = -phi;
       pulsePhase = 0;
       if (reducedMotion) {
         angle = targetAngle;
+        currentTilt = targetTilt;
       }
       drawFrame();
     }

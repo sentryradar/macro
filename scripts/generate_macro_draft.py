@@ -208,6 +208,12 @@ class MacroBriefItem(BaseModel):
     source_url: str = Field(..., min_length=12, max_length=400)
     is_macro_indicator: bool = True
 
+    @field_validator("release_id", mode="before")
+    @classmethod
+    def normalize_release_id(cls, value: Any) -> str:
+        """Normalize LLM-emitted release_id to uppercase alphanumeric hyphen format."""
+        return re.sub(r"[^A-Z0-9-]+", "-", str(value).strip().upper()).strip("-")
+
     @field_validator("source_url")
     @classmethod
     def validate_source_url(cls, value: str) -> str:

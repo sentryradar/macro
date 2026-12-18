@@ -77,8 +77,8 @@
       <div class="archive-toolbar" role="region" aria-label="거시지표 국가 필터">
         <div class="filter-pills" id="country-filters">
           <button class="pill is-active" type="button" data-country="전체">전체</button>
-          <button class="pill" type="button" data-country="US">미국 (US)</button>
           <button class="pill" type="button" data-country="KR">한국 (KR)</button>
+          <button class="pill" type="button" data-country="US">미국 (US)</button>
           <button class="pill" type="button" data-country="JP">일본 (JP)</button>
           <button class="pill" type="button" data-country="CN">중국 (CN)</button>
         </div>
@@ -119,7 +119,7 @@
   </footer>
 
   <script src="assets/theme.js"></script>
-  <script src="assets/globe.js"></script>
+  <script src="assets/country-dots.js"></script>
   <script>
     const COUNTRY_LABEL = {
       US: "미국 (US)",
@@ -291,8 +291,8 @@
         btn.classList.add("is-active");
         activeCountry = btn.getAttribute("data-country");
         currentPage = 1;
-        if (window.SentryRadarGlobe) {
-          window.SentryRadarGlobe.focusCountry(activeCountry === "전체" ? null : activeCountry);
+        if (window.SentryRadarCountryDots) {
+          window.SentryRadarCountryDots.focusCountry(activeCountry === "전체" ? "KR" : activeCountry);
         }
         renderIndicators();
       });

@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "id": "JP-CNBC-INFLATION-2026-12",
+      "title": "Japan raises rates to fresh 31-year high as core inflation surges to highest in a year",
+      "date": "2026-12-18",
+      "country": "JP",
+      "indicator": "물가",
+      "impact": "neutral",
+      "figures": "실제 2.5% · 예상 미집계 · 이전 2.3%",
+      "summary": "일본의 11월 헤드라인 인플레이션이 전월 2.3%에서 2.5%로 상승했습니다. 신선식품과 에너지를 제외한 근원 물가 지표는 2.2%를 기록하며 안정적인 흐름을 보였습니다.",
+      "takeaway": "물가 상승 압력에 따라 일본은행의 추가 금리 인상 기조가 유지됩니다.",
+      "source_name": "CNBC Economy",
+      "source_url": "https://www.cnbc.com/2026/12/18/japan-november-inflation-boj-rates.html"
+    },
+    {
+      "id": "JP-BOJ-RATE-2026-12",
+      "title": "Bank of Japan takes rates to a 31-year high",
+      "date": "2026-12-18",
+      "country": "JP",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 1.5% · 예상 미집계 · 이전 미집계",
+      "summary": "일본은행(BOJ)은 금융정책결정회의를 열어 통화정책을 변경하고 금리를 인상했습니다. 이번 인상으로 정책금리는 31년 만의 최고 수준인 1.5%에 도달했습니다.",
+      "takeaway": "금리 인상은 엔화 강세 압력으로 작용하며 자금 조달 비용 증가를 유발합니다.",
+      "source_name": "The Japan Times",
+      "source_url": "https://www.japantimes.co.jp/business/2026/12/18/economy/boj-raises-rates/"
+    },
+    {
       "id": "US-FRED-PPIFIS-2026-12",
       "title": "US Producer Price Index Final Demand",
       "date": "2026-12-17",
@@ -12,6 +38,19 @@
       "takeaway": "인플레이션 압력 완화 신호로 연준의 통화정책 완화 기대를 지지합니다.",
       "source_name": "FRED / US Official",
       "source_url": "https://fred.stlouisfed.org/series/PPIFIS"
+    },
+    {
+      "id": "US-FRED-MORTGAGE30US-2026-12",
+      "title": "US 30-Year Fixed Mortgage Rate",
+      "date": "2026-12-17",
+      "country": "US",
+      "indicator": "부동산",
+      "impact": "neutral",
+      "figures": "실제 7.15% · 예상 미집계 · 이전 7.23%",
+      "summary": "미국 30년 고정 주택담보대출 금리가 직전 7.23%에서 7.15%로 소폭 하락했습니다. 주택시장 자금 조달 비용이 여전히 높은 수준을 유지하고 있습니다.",
+      "takeaway": "모기지 금리 변동은 미국 주택 시장의 매수 심리와 건설 경기에 직접적인 영향을 미칩니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/MORTGAGE30US"
     },
     {
       "id": "US-FRED-JTSJOL-2026-12",
@@ -92,6 +131,32 @@
       "source_url": "https://ecos.bok.or.kr/"
     },
     {
+      "id": "US-FRED-RSAFS-2026-12",
+      "title": "US Retail Sales",
+      "date": "2026-12-16",
+      "country": "US",
+      "indicator": "소비",
+      "impact": "positive",
+      "figures": "실제 748,738백만달러 · 예상 미집계 · 이전 748,693백만달러",
+      "summary": "미국의 소매판매가 직전 748,693백만 달러에서 748,738백만 달러로 증가했습니다. 민간 소비가 완만한 증가세를 이어가고 있습니다.",
+      "takeaway": "견조한 소매판매는 미국 경제의 핵심 축인 개인 소비의 회복력을 보여줍니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/RSAFS"
+    },
+    {
+      "id": "US-FRED-INDPRO-2026-12",
+      "title": "US Industrial Production",
+      "date": "2026-12-16",
+      "country": "US",
+      "indicator": "성장",
+      "impact": "negative",
+      "figures": "실제 102.29 · 예상 미집계 · 이전 102.42",
+      "summary": "미국의 산업생산 지수가 직전 102.4152에서 102.2902로 하락했습니다. 제조업 및 광업 활동의 둔화 흐름을 반영합니다.",
+      "takeaway": "산업생산 위축은 전반적인 미국 경제 성장 모멘텀의 완화를 시사합니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/INDPRO"
+    },
+    {
       "id": "US-FRED-CPILFESL-2026-12",
       "title": "US Core CPI",
       "date": "2026-12-16",
@@ -103,6 +168,47 @@
       "takeaway": "연방준비제도의 신중한 금리 정책 기조를 뒷받침합니다.",
       "source_name": "FRED / US Official",
       "source_url": "https://fred.stlouisfed.org/series/CPILFESL"
+    },
+    {
+      "id": "JP-CNBC-TRADE-2026-12-16",
+      "title": "Japan exports growth in November sharply misses estimates, imports overshoot expectations",
+      "date": "2026-12-16",
+      "country": "JP",
+      "indicator": "무역",
+      "impact": "negative",
+      "figures": "실제 11.5% · 예상 13.2% · 이전 14.1%",
+      "summary": "일본의 11월 수출 증가율이 시장 예상치를 크게 하회하며 2월 이후 가장 부진한 흐름을 기록했습니다. 반면 수입은 예상치를 상회하며 무역수지 및 경기 둔화 우려를 자극하고 있습니다.",
+      "takeaway": "수출 모멘텀 약화는 엔화 약세 압력과 함께 일본 경제의 완만한 회복세에 부담으로 작용합니다.",
+      "source_name": "CNBC Economy",
+      "source_url": "https://www.cnbc.com/2026/12/16/japan-exports-april-trade.html",
+      "forecast_source_name": "CNBC Economy",
+      "forecast_source_url": "https://www.cnbc.com/2026/12/16/japan-exports-april-trade.html"
+    },
+    {
+      "id": "CN-CNBC-RETAIL-2026-12",
+      "title": "China's economy shows continued weakness in November as key economic indicators disappoint",
+      "date": "2026-12-15",
+      "country": "CN",
+      "indicator": "소비",
+      "impact": "negative",
+      "figures": "실제 미집계 · 예상 미집계",
+      "summary": "중국의 11월 소매판매 및 주요 경제 지표가 예상치에 미치지 못하며 경기 둔화 흐름이 지속되고 있음을 보여줍니다. 투자 및 소비 침체가 이어지면서 세계 2위 경제대국의 회복 모멘텀이 약화되는 모습입니다.",
+      "takeaway": "내수 부진 심화는 중국 인민은행의 추가 완화적 통화정책 압력을 높입니다.",
+      "source_name": "CNBC Economy",
+      "source_url": "https://www.cnbc.com/2026/12/15/china-economy-retail-sales-november.html"
+    },
+    {
+      "id": "JP-BOJ-TANKAN-2026-12",
+      "title": "Tankan (Dec.): Summary and Outline",
+      "date": "2026-12-13",
+      "country": "JP",
+      "indicator": "심리",
+      "impact": "neutral",
+      "figures": "실제 미집계 · 예상 미집계",
+      "summary": "일본은행이 12월 단칸(Tankan) 조사 결과를 발표합니다. 기업 체감 경기와 향후 설비투자 계획을 종합적으로 반영합니다.",
+      "takeaway": "일본 기업들의 경제 심리와 투자 동향을 파악하여 향후 통화정책 방향을 가늠합니다.",
+      "source_name": "일본은행 (BOJ)",
+      "source_url": "http://www.boj.or.jp/en/statistics/tk/tankan12a.htm"
     },
     {
       "id": "US-FRED-CPIAUCSL-2026-12",
@@ -118,6 +224,123 @@
       "source_url": "https://fred.stlouisfed.org/series/CPIAUCSL"
     },
     {
+      "id": "JP-BOJ-MONETARY-2026-12",
+      "title": "Semiannual Report on Currency and Monetary Control (Summary)",
+      "date": "2026-12-11",
+      "country": "JP",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 미집계 · 예상 미집계",
+      "summary": "일본은행이 통화 및 통화조절에 관한 반기 보고서 요약본을 공개합니다. 지난 반기 동안의 통화정책 운용 성과와 경제 상황 평가를 담고 있습니다.",
+      "takeaway": "일본의 통화정책 기조와 금융시장 안정 조치에 대한 정책적 시각을 제공합니다.",
+      "source_name": "일본은행 (BOJ)",
+      "source_url": "http://www.boj.or.jp/en/mopo/diet/d_report/hanki26b.htm"
+    },
+    {
+      "id": "US-CNBC-RETAIL-2026-12",
+      "title": "Retail sales growth hits 18-month low, but holiday spending is on, CNBC/NRF monitor shows",
+      "date": "2026-12-10",
+      "country": "US",
+      "indicator": "소비",
+      "impact": "neutral",
+      "figures": "실제 0.2% · 예상 미집계 · 이전 미집계",
+      "summary": "CNBC와 NRF의 소매 모니터에 따르면 11월 미국 소매판매는 연말 쇼핑 시즌 시작과 함께 전월 대비 0.2%, 전년 동기 대비 3.4% 증가했습니다. 이는 18개월 만에 가장 낮은 수준의 증가 폭으로, 소비 증가세가 다소 둔화되고 있음을 보여줍니다.",
+      "takeaway": "소매판매 증가세 둔화는 향후 소비 지출 모멘텀 약화 및 경기 연착륙 기대를 높이는 요인입니다.",
+      "source_name": "CNBC Economy",
+      "source_url": "https://www.cnbc.com/2026/12/10/november-retail-sales-holiday-spending.html"
+    },
+    {
+      "id": "JP-BOJ-CGPI-2026-12-09",
+      "title": "Corporate Goods Price Index (Nov.)",
+      "date": "2026-12-09",
+      "country": "JP",
+      "indicator": "물가",
+      "impact": "neutral",
+      "figures": "실제 미집계 · 예상 미집계",
+      "summary": "일본은행이 2026년 11월 기업물가지수(CGPI)를 발표합니다. 본 지표는 기업 간 거래되는 상품의 가격 변동을 측정하여 향후 소비자물가의 선행 지표로 활용됩니다. 기업물가의 안정 여부를 통해 국내외 공급망 압력을 평가합니다.",
+      "takeaway": "기업물가 동향은 향후 소비자물가 압력과 통화정책 방향에 영향을 미칩니다.",
+      "source_name": "일본은행 (BOJ)",
+      "source_url": "http://www.boj.or.jp/en/statistics/pi/cgpi_release/cgpi2611.pdf"
+    },
+    {
+      "id": "US-FRED-PCE-2026-12",
+      "title": "US Core PCE Price Index (PCEPILFE)",
+      "date": "2026-12-08",
+      "country": "US",
+      "indicator": "물가",
+      "impact": "neutral",
+      "figures": "실제 131.312 · 예상 미집계 · 이전 130.929",
+      "summary": "미 연방준비제도(Fed)가 주목하는 근원 개인소비지출(PCE) 물가지수가 직전 관측치인 130.929에서 131.312로 상승했습니다. 인플레이션 압력이 지속되는 가운데 연준의 통화정책 경로에 영향을 미치고 있습니다.",
+      "takeaway": "근원 PCE의 완만한 상승은 인플레이션 경계감을 유지시키며 추가 금리 인상 가능성을 지지합니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPILFE"
+    },
+    {
+      "id": "US-FRED-GDP-2026-12",
+      "title": "US Real GDP (GDPC1)",
+      "date": "2026-12-08",
+      "country": "US",
+      "indicator": "성장",
+      "impact": "positive",
+      "figures": "실제 24665.201 · 예상 미집계 · 이전 24408.011",
+      "summary": "미국의 실질 국내총생산(GDP)이 직전 관측치인 24408.011에서 24665.201로 증가했습니다. 경제 전반의 생산 활동이 확장 국면을 유지하고 있음을 보여줍니다.",
+      "takeaway": "견조한 실질 GDP 성장은 미국 경제의 기초 체력이 양호함을 나타내며 침구 우려를 완화합니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/GDPC1"
+    },
+    {
+      "id": "US-BEA-TRADE-2026-12",
+      "title": "U.S. International Trade in Goods and Services, October 2026",
+      "date": "2026-12-08",
+      "country": "US",
+      "indicator": "무역",
+      "impact": "negative",
+      "figures": "실제 1203억 달러 · 예상 미집계 · 이전 1045억 달러",
+      "summary": "미국 상무부 경제분석국(BEA)과 인구조사국에 따르면 2026년 10월 상품 및 서비스 무역 적자가 1,203억 달러로 확대되었습니다. 수출보다 수입이 더 크게 증가하면서 9월 수정치인 1045억 달러 적자에서 적자 폭이 커졌습니다.",
+      "takeaway": "무역 적자 확대는 순수출의 경제 성장 기여도를 낮추는 요인으로 작용합니다.",
+      "source_name": "미국 상무부 BEA",
+      "source_url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026"
+    },
+    {
+      "id": "JP-BOJ-MS-2026-12-08",
+      "title": "Money Stock (Nov.)",
+      "date": "2026-12-08",
+      "country": "JP",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 미집계 · 예상 미집계",
+      "summary": "일본은행이 2026년 11월 통화표지(Money Stock) 통계를 발표합니다. 시중에 유통되는 통화량의 규모와 증가율을 나타냅니다. 통화 스톡의 변화를 통해 실물 경제의 유동성 흐름을 파악합니다.",
+      "takeaway": "통화량 증감은 장기적인 인플레이션 압력과 금융시장 유동성 여건을 시사합니다.",
+      "source_name": "일본은행 (BOJ)",
+      "source_url": "http://www.boj.or.jp/en/statistics/money/ms/ms2611.pdf"
+    },
+    {
+      "id": "CN-CNBC-TRADE-2026-12",
+      "title": "중국 11월 수입 증가율 5년래 최고 기록",
+      "date": "2026-12-08",
+      "country": "CN",
+      "indicator": "무역",
+      "impact": "neutral",
+      "figures": "실제 수입 급증 · 예상 미집계 · 이전 미집계",
+      "summary": "중국의 11월 수출 증가율은 예상보다 둔화된 반면, 수입은 2021년 5월 이후 가장 빠른 속도로 증가했습니다. 이는 2개월 연속 수입이 수출을 웃도는 흐름을 보인 것입니다.",
+      "takeaway": "내수 회복 조짐과 수입 확대는 중국 경제의 성장 모멘텀에 긍정적인 영향을 미칩니다.",
+      "source_name": "CNBC Asia Economy",
+      "source_url": "https://www.cnbc.com/2026/12/08/china-trade-november-export-import.html"
+    },
+    {
+      "id": "US-FRED-UNRATE-2026-12",
+      "title": "미국 11월 실업률",
+      "date": "2026-12-04",
+      "country": "US",
+      "indicator": "고용",
+      "impact": "neutral",
+      "figures": "실제 4.0% · 예상 미집계 · 이전 4.1%",
+      "summary": "미국의 11월 U-3 실업률이 4.0%를 기록하여 전월의 4.1% 대비 소폭 하락했습니다. 광의의 실업률인 U-6 지표 역시 7.5%로 전월 7.9% 대비 개선되는 모습을 보였습니다.",
+      "takeaway": "고용 지표의 완만한 안정세는 연방준비제도의 통화정책 경로에 중립적인 영향을 미칩니다.",
+      "source_name": "FRED",
+      "source_url": "https://fred.stlouisfed.org/series/UNRATE"
+    },
+    {
       "id": "US-FRED-PAYEMS-2026-12",
       "title": "미국 비농업 부문 취업자수 (Non-Farm Payrolls)",
       "date": "2026-12-04",
@@ -129,6 +352,45 @@
       "takeaway": "고용 총량이 직전월과 비슷한 수준에서 안정세를 보이며 경기 및 금리 경로에 중립적인 신호를 제공합니다.",
       "source_name": "FRED / BLS",
       "source_url": "https://fred.stlouisfed.org/series/PAYEMS"
+    },
+    {
+      "id": "US-CNBC-JOBS-2026-12-04",
+      "title": "미국 11월 비농업 고용 보고서",
+      "date": "2026-12-04",
+      "country": "US",
+      "indicator": "고용",
+      "impact": "negative",
+      "figures": "실제 -6,000 · 예상 미집계 · 이전 미집계",
+      "summary": "11월 비농업 고용이 예상치 못한 6,000개 감소를 기록하며 노동시장의 급격한 둔화 신호를 나타냈습니다. 실업률이 소폭 하락했음에도 불구하고 고용 증가세가 일시적으로 브레이크가 걸린 모습을 보였습니다.",
+      "takeaway": "노동시장 냉각 신호는 향후 연방준비제도의 금리 인하 압력을 높이는 요인으로 작용합니다.",
+      "source_name": "CNBC",
+      "source_url": "https://www.cnbc.com/2026/12/04/jobs-report-november-2026-.html"
+    },
+    {
+      "id": "US-FRED-DGORDER-2026-12",
+      "title": "미국 내구재 주문",
+      "date": "2026-12-03",
+      "country": "US",
+      "indicator": "소비",
+      "impact": "positive",
+      "figures": "실제 346,848백만 달러 · 예상 미집계 · 이전 346,022백만 달러",
+      "summary": "미국의 10월 기준 내구재 주문이 전월 대비 증가한 34,684억 달러를 기록했습니다. 기업 및 가계의 내구재 수요가 완만한 증가 흐름을 이어가고 있습니다.",
+      "takeaway": "제조업 및 실물 경제의 기초 수요가 일정 부분 유지되고 있음을 시사합니다.",
+      "source_name": "FRED",
+      "source_url": "https://fred.stlouisfed.org/series/DGORDER"
+    },
+    {
+      "id": "US-FRED-FEDFUNDS-2026-12",
+      "title": "미국 실효연방기금금리",
+      "date": "2026-12-02",
+      "country": "US",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 3.88% · 예상 미집계 · 이전 3.88%",
+      "summary": "11월 기준 미국의 실효연방기금금리(EFFR)가 3.88%를 기록하여 전월과 동일한 수준을 유지했습니다. 통화정책 기조가 안정적인 박스권에서 관리되고 있습니다.",
+      "takeaway": "기준금리 수준의 정체는 단기 자금시장의 금리 안정을 뒷받침합니다.",
+      "source_name": "FRED",
+      "source_url": "https://fred.stlouisfed.org/series/FEDFUNDS"
     }
   ]
 }

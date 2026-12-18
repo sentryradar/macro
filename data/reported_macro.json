@@ -69,6 +69,146 @@
       "published_date": "2026-12-16",
       "source_url": "https://fred.stlouisfed.org/series/CPILFESL",
       "recorded_at": "2026-12-17T16:24:22.511782+00:00"
+    },
+    "US-FRED-MORTGAGE30US-2026-12": {
+      "title": "US 30-Year Fixed Mortgage Rate",
+      "country": "US",
+      "published_date": "2026-12-17",
+      "source_url": "https://fred.stlouisfed.org/series/MORTGAGE30US",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-FRED-INDPRO-2026-12": {
+      "title": "US Industrial Production",
+      "country": "US",
+      "published_date": "2026-12-16",
+      "source_url": "https://fred.stlouisfed.org/series/INDPRO",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-FRED-RSAFS-2026-12": {
+      "title": "US Retail Sales",
+      "country": "US",
+      "published_date": "2026-12-16",
+      "source_url": "https://fred.stlouisfed.org/series/RSAFS",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-CNBC-RETAIL-2026-12": {
+      "title": "Retail sales growth hits 18-month low, but holiday spending is on, CNBC/NRF monitor shows",
+      "country": "US",
+      "published_date": "2026-12-10",
+      "source_url": "https://www.cnbc.com/2026/12/10/november-retail-sales-holiday-spending.html",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-FRED-PCE-2026-12": {
+      "title": "US Core PCE Price Index (PCEPILFE)",
+      "country": "US",
+      "published_date": "2026-12-08",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPILFE",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-FRED-GDP-2026-12": {
+      "title": "US Real GDP (GDPC1)",
+      "country": "US",
+      "published_date": "2026-12-08",
+      "source_url": "https://fred.stlouisfed.org/series/GDPC1",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-BEA-TRADE-2026-12": {
+      "title": "U.S. International Trade in Goods and Services, October 2026",
+      "country": "US",
+      "published_date": "2026-12-08",
+      "source_url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-FRED-UNRATE-2026-12": {
+      "title": "미국 11월 실업률",
+      "country": "US",
+      "published_date": "2026-12-04",
+      "source_url": "https://fred.stlouisfed.org/series/UNRATE",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-CNBC-JOBS-2026-12-04": {
+      "title": "미국 11월 비농업 고용 보고서",
+      "country": "US",
+      "published_date": "2026-12-04",
+      "source_url": "https://www.cnbc.com/2026/12/04/jobs-report-november-2026-.html",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-FRED-DGORDER-2026-12": {
+      "title": "미국 내구재 주문",
+      "country": "US",
+      "published_date": "2026-12-03",
+      "source_url": "https://fred.stlouisfed.org/series/DGORDER",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "US-FRED-FEDFUNDS-2026-12": {
+      "title": "미국 실효연방기금금리",
+      "country": "US",
+      "published_date": "2026-12-02",
+      "source_url": "https://fred.stlouisfed.org/series/FEDFUNDS",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "JP-BOJ-RATE-2026-12": {
+      "title": "Bank of Japan takes rates to a 31-year high",
+      "country": "JP",
+      "published_date": "2026-12-18",
+      "source_url": "https://www.japantimes.co.jp/business/2026/12/18/economy/boj-raises-rates/",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "JP-CNBC-INFLATION-2026-12": {
+      "title": "Japan raises rates to fresh 31-year high as core inflation surges to highest in a year",
+      "country": "JP",
+      "published_date": "2026-12-18",
+      "source_url": "https://www.cnbc.com/2026/12/18/japan-november-inflation-boj-rates.html",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "JP-CNBC-TRADE-2026-12-16": {
+      "title": "Japan exports growth in November sharply misses estimates, imports overshoot expectations",
+      "country": "JP",
+      "published_date": "2026-12-16",
+      "source_url": "https://www.cnbc.com/2026/12/16/japan-exports-april-trade.html",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "JP-BOJ-TANKAN-2026-12": {
+      "title": "Tankan (Dec.): Summary and Outline",
+      "country": "JP",
+      "published_date": "2026-12-13",
+      "source_url": "http://www.boj.or.jp/en/statistics/tk/tankan12a.htm",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "JP-BOJ-MONETARY-2026-12": {
+      "title": "Semiannual Report on Currency and Monetary Control (Summary)",
+      "country": "JP",
+      "published_date": "2026-12-11",
+      "source_url": "http://www.boj.or.jp/en/mopo/diet/d_report/hanki26b.htm",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "JP-BOJ-CGPI-2026-12-09": {
+      "title": "Corporate Goods Price Index (Nov.)",
+      "country": "JP",
+      "published_date": "2026-12-09",
+      "source_url": "http://www.boj.or.jp/en/statistics/pi/cgpi_release/cgpi2611.pdf",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "JP-BOJ-MS-2026-12-08": {
+      "title": "Money Stock (Nov.)",
+      "country": "JP",
+      "published_date": "2026-12-08",
+      "source_url": "http://www.boj.or.jp/en/statistics/money/ms/ms2611.pdf",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "CN-CNBC-RETAIL-2026-12": {
+      "title": "China's economy shows continued weakness in November as key economic indicators disappoint",
+      "country": "CN",
+      "published_date": "2026-12-15",
+      "source_url": "https://www.cnbc.com/2026/12/15/china-economy-retail-sales-november.html",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
+    },
+    "CN-CNBC-TRADE-2026-12": {
+      "title": "중국 11월 수입 증가율 5년래 최고 기록",
+      "country": "CN",
+      "published_date": "2026-12-08",
+      "source_url": "https://www.cnbc.com/2026/12/08/china-trade-november-export-import.html",
+      "recorded_at": "2026-12-18T05:33:23.448158+00:00"
     }
   },
   "seen_sources": {
@@ -81,6 +221,26 @@
     "FRED:JTSJOL:2026-10-01": "2026-12-17T16:24:22.511782+00:00",
     "FRED:GDPNOW:2026-10-01": "2026-12-17T16:24:22.511782+00:00",
     "FRED:HOUST:2026-11-01": "2026-12-17T16:24:22.511782+00:00",
-    "FRED:CPILFESL:2026-11-01": "2026-12-17T16:24:22.511782+00:00"
+    "FRED:CPILFESL:2026-11-01": "2026-12-17T16:24:22.511782+00:00",
+    "FRED:MORTGAGE30US:2026-12-17": "2026-12-18T05:33:23.448158+00:00",
+    "FRED:INDPRO:2026-11-01": "2026-12-18T05:33:23.448158+00:00",
+    "FRED:RSAFS:2026-11-01": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.cnbc.com/2026/12/10/november-retail-sales-holiday-spending.html": "2026-12-18T05:33:23.448158+00:00",
+    "FRED:PCEPILFE:2026-10-01": "2026-12-18T05:33:23.448158+00:00",
+    "FRED:GDPC1:2026-07-01": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026": "2026-12-18T05:33:23.448158+00:00",
+    "FRED:UNRATE:2026-11-01": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.cnbc.com/2026/12/04/jobs-report-november-2026-.html": "2026-12-18T05:33:23.448158+00:00",
+    "FRED:DGORDER:2026-10-01": "2026-12-18T05:33:23.448158+00:00",
+    "FRED:FEDFUNDS:2026-11-01": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.japantimes.co.jp/business/2026/12/18/economy/boj-raises-rates/": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.cnbc.com/2026/12/18/japan-november-inflation-boj-rates.html": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.cnbc.com/2026/12/16/japan-exports-april-trade.html": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:http://www.boj.or.jp/en/statistics/tk/tankan12a.htm": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:http://www.boj.or.jp/en/mopo/diet/d_report/hanki26b.htm": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:http://www.boj.or.jp/en/statistics/pi/cgpi_release/cgpi2611.pdf": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:http://www.boj.or.jp/en/statistics/money/ms/ms2611.pdf": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.cnbc.com/2026/12/15/china-economy-retail-sales-november.html": "2026-12-18T05:33:23.448158+00:00",
+    "RSS:https://www.cnbc.com/2026/12/08/china-trade-november-export-import.html": "2026-12-18T05:33:23.448158+00:00"
   }
 }

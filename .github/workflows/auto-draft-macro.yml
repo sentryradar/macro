@@ -12,8 +12,9 @@ on:
         type: choice
         options:
           - ALL
-          - US
           - KR
+          - US
+          - EU
           - JP
           - CN
       lookback_days:

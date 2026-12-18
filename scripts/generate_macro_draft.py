@@ -38,8 +38,9 @@ HTTP_HEADERS = {
 }
 
 COUNTRY_LABELS: dict[str, str] = {
-    "US": "미국 (US)",
     "KR": "한국 (KR)",
+    "US": "미국 (US)",
+    "EU": "유럽 (EU)",
     "JP": "일본 (JP)",
     "CN": "중국 (CN)",
 }
@@ -83,6 +84,9 @@ TRUSTED_SOURCE_MARKERS: tuple[str, ...] = (
     "총무성",
     "내각부",
     "재무성",
+    "ecb",
+    "eurostat",
+    "euronews",
 )
 
 BANNED_RUMOR_TERMS: tuple[str, ...] = (
@@ -285,11 +289,13 @@ class MacroBriefItem(BaseModel):
 
     release_id: str = Field(
         ...,
-        pattern=r"^(US|KR|JP|CN)-[A-Z0-9-]{4,48}-\d{4}-\d{2}(-\d{2})?$",
+        pattern=r"^(US|KR|JP|CN|EU)-[A-Z0-9-]{4,48}-\d{4}-\d{2}(-\d{2})?$",
     )
-    country: Literal["US", "KR", "JP", "CN"]
+    country: Literal["US", "KR", "JP", "CN", "EU"]
+    source_type: Literal["공식", "뉴스"] = "공식"
     indicator_badge: MacroSector
     title: str = Field(..., min_length=6, max_length=120)
+    original_title: str = Field(default="", max_length=160)
     published_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     impact: Literal["positive", "negative", "neutral"]
     figures: str = Field(..., min_length=3, max_length=140)
@@ -777,12 +783,28 @@ def infer_country_from_text(
         "연준",
         "달러",
     )
+    eu_markers = (
+        "eurozone",
+        "euro area",
+        "ecb",
+        "european central bank",
+        "eurostat",
+        "lagarde",
+        "germany",
+        "france",
+        "유로존",
+        "유럽중앙은행",
+        "독일",
+        "프랑스",
+    )
     if any(m in text for m in jp_markers):
         return "JP"
     if any(m in text for m in kr_markers):
         return "KR"
     if any(m in text for m in cn_markers):
         return "CN"
+    if any(m in text for m in eu_markers):
+        return "EU"
     if any(m in text for m in us_markers):
         return "US"
     return None
@@ -797,6 +819,14 @@ def fetch_rss_candidates(
     rss_feeds: list[tuple[str, str, str, bool]] = [
         ("US", "미국 상무부 BEA", "https://apps.bea.gov/rss/rss.xml", False),
         ("KR", "연합뉴스 경제", "https://www.yna.co.kr/rss/economy.xml", True),
+        ("EU", "유럽중앙은행 (ECB)", "https://www.ecb.europa.eu/rss/press.html", False),
+        ("EU", "Euronews Business", "https://www.euronews.com/rss?level=theme&name=business", True),
+        (
+            "EU",
+            "CNBC Europe Economy",
+            "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19794221",
+            True,
+        ),
         ("JP", "일본은행 (BOJ)", "https://www.boj.or.jp/en/rss/whatsnew.xml", False),
         ("JP", "일본은행 (BOJ) 통계", "https://www.boj.or.jp/en/rss/statistics.xml", False),
         ("JP", "NHK 경제", "https://www3.nhk.or.jp/rss/news/cat5.xml", True),
@@ -878,8 +908,8 @@ def group_candidates_by_country(
     raw_candidates: list[dict[str, str]],
     target_country: str,
 ) -> dict[str, list[dict[str, str]]]:
-    """Deduplicate and group candidates strictly into US, KR, JP, and CN buckets."""
-    allowed_countries = ("US", "KR", "JP", "CN") if target_country == "ALL" else (target_country,)
+    """Deduplicate and group candidates strictly into KR, US, EU, JP, and CN buckets."""
+    allowed_countries = ("KR", "US", "EU", "JP", "CN") if target_country == "ALL" else (target_country,)
     sorted_all = sorted(
         raw_candidates,
         key=lambda item: item.get("published_date", ""),
@@ -997,13 +1027,14 @@ def build_prompt(
         "- 미국(US): Fed(FOMC), BLS, BEA, FRED, 인구조사국\n"
         "- 한국(KR): 한국은행 ECOS, 국가데이터처 KOSIS(구 통계청), 산업통상부(구 산업통상자원부), 재정경제부·기획예산처(구 기획재정부), 관세청\n"
         "- 일본(JP): 일본은행(BOJ), 총무성, 내각부, 경제산업성(METI), 재무성\n"
-        "- 중국(CN): 국가통계국(NBS), 인민은행(PBOC — 익일물 역레포 금리 및 LPR), 해관총서(GACC), RatingDog China PMI(구 차이신 PMI)\n\n"
+        "- 중국(CN): 국가통계국(NBS), 인민은행(PBOC — 익일물 역레포 금리 및 LPR), 해관총서(GACC), RatingDog China PMI(구 차이신 PMI)\n"
+        "- 유럽(EU): 유럽중앙은행(ECB), 유럽통계청(Eurostat)\n\n"
         "카드 압축 작성 및 출판 원칙 (Google Search 그라운딩 미사용):\n"
-        "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 US/KR/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
+        "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 KR/US/EU/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
         "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트 및 찌라시·미확인 루머·가십성 기사는 절대 포함하지 마십시오.\n"
-        "3. 전수 아카이브 및 공신력 원칙: 이 8건 이하의 소배치에 포함된 공신력 있는 기관(Fed·BLS·BEA·FRED·한국은행 ECOS·국가데이터처 KOSIS·BOJ·e-Stat·NBS·PBOC) 또는 최상위 신뢰 언론사(Reuters·Bloomberg·WSJ·CNBC·FT·MarketWatch·Nikkei·NHK·Japan Times·SCMP·연합뉴스)의 검증된 거시경제·통화정책·지표 뉴스는 임의로 생략하거나 간추려 버리지 말고 모두 빠짐없이 카드로 작성하십시오.\n"
-        "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하고(약어·영문 금지), 별도 상세 페이지 없이 카드 한 장으로 핵심을 읽을 수 있게 summary는 2~3문장의 객관적 ~합니다/~입니다 체로 압축하며, takeaway에는 환율·금리·경기에 미치는 1줄 경제 시사점을 작성하십시오.\n"
-        "5. 예상치(Consensus) 및 출처 규칙: 후보 목록 내 신뢰 언론 기사(Reuters·Bloomberg·WSJ·CNBC·MarketWatch·FT·Nikkei·NHK·Japan Times·SCMP·연합뉴스 등)에 시장 예상치(컨센서스)가 명확히 언급된 경우에만 figures를 '실제 X · 예상 Y · 이전 Z'로 작성하고 forecast_source_name(언론사명)과 forecast_source_url(기사 URL)을 반드시 함께 기록하십시오. 공식 통계만 먼저 발표되고 뉴스 예상치가 확인되지 않을 때는 수치를 추측하지 말고 '실제 X · 예상 미집계 · 이전 Z'(이전치가 없으면 '실제 X · 예상 미집계')로 바로 출판하며 forecast_source_name과 forecast_source_url은 빈 문자열 \"\"로 두십시오.\n"
+        "3. source_type 및 이중 언어 제목 원칙: 공식 통계·중앙은행 원문 발표면 source_type='공식'으로 하고 title을 한국어로만 작성하며 original_title은 \"\"로 두십시오. 언론사 뉴스 기사면 source_type='뉴스'로 하고, 해당 국가의 원어 뉴스(한국어·일본어·중국어·영어·유럽어)를 우선 채택하여 title에는 한국어 번역 제목을, original_title에는 원어 원제목을 그대로 기록하십시오.\n"
+        "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하고, summary는 2~3문장의 객관적 ~합니다/~입니다 체로 압축하며, takeaway에는 환율·금리·경기에 미치는 1줄 경제 시사점을 작성하십시오.\n"
+        "5. 예상치(Consensus) 및 출처 규칙: 모든 공식 발표의 figures에는 반드시 '예상' 항목을 포함하십시오. 후보 내 신뢰 언론 기사에 시장 예상치(컨센서스)가 명확히 언급된 경우 '실제 X · 예상 상승(또는 유지/하락) Y · 이전 Z' 형식으로 작성하고 forecast_source_name과 forecast_source_url을 기록하십시오. 뉴스 예상치가 확인되지 않을 때는 '실제 X · 예상 — · 이전 Z'(이전치가 없으면 '실제 X · 예상 —')로 작성하고 forecast_source_name과 forecast_source_url은 \"\"로 두십시오.\n"
         "6. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
         "7. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 배치 내 유효한 모든 발표를 빠짐없이 포함하십시오.\n"
         "8. 해당 기준에 맞는 신규 발표가 없으면 items를 []로 반환하십시오.\n\n"
@@ -1206,7 +1237,7 @@ def request_gemini_macro_items(
     batch_size = 8
     run_start = time.monotonic()
 
-    for country_code in ("US", "KR", "JP", "CN"):
+    for country_code in ("KR", "US", "EU", "JP", "CN"):
         if time.monotonic() - run_start > MAX_RUN_SECONDS:
             print("[Budget] Time budget reached; saving items collected so far", flush=True)
             break
@@ -1259,7 +1290,7 @@ def backfill_missing_forecasts(
             "figures": str(entry.get("figures", "")),
         }
         for entry in index_items
-        if "예상 미집계" in str(entry.get("figures", ""))
+        if ("예상 —" in str(entry.get("figures", "")) or "예상 미집계" in str(entry.get("figures", "")))
         and str(entry.get("date", "")) >= cutoff_date
     ]
     news_candidates = [
@@ -1322,7 +1353,7 @@ def backfill_missing_forecasts(
         target_entry = entries_by_id.get(upd.release_id)
         if not target_entry:
             continue
-        if "예상 미집계" in upd.updated_figures or "예상 " not in upd.updated_figures:
+        if "예상 —" in upd.updated_figures or "예상 미집계" in upd.updated_figures or "예상 " not in upd.updated_figures:
             continue
         if upd.forecast_source_url not in candidate_urls and not has_trusted_source(
             upd.forecast_source_name,
@@ -1370,7 +1401,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate SentryRadar card-first macro briefings.")
     parser.add_argument(
         "--country",
-        choices=["ALL", "US", "KR", "JP", "CN"],
+        choices=["ALL", "KR", "US", "EU", "JP", "CN"],
         default="ALL",
         help="Target country filter.",
     )
@@ -1402,7 +1433,7 @@ def main(argv: list[str] | None = None) -> int:
         country_buckets = collect_macro_candidates(args.country, args.lookback_days, seen_sources)
         candidates_to_record = [
             cand
-            for country_code in ("US", "KR", "JP", "CN")
+            for country_code in ("KR", "US", "EU", "JP", "CN")
             for cand in country_buckets.get(country_code, [])
         ]
         if not candidates_to_record:
@@ -1447,8 +1478,10 @@ def main(argv: list[str] | None = None) -> int:
         entry_payload: dict[str, Any] = {
             "id": item.release_id,
             "title": item.title,
+            "original_title": item.original_title,
             "date": item.published_date,
             "country": item.country,
+            "source_type": item.source_type,
             "indicator": item.indicator_badge,
             "impact": item.impact,
             "figures": item.figures,

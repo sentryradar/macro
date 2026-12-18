@@ -487,9 +487,21 @@ def looks_like_macro_headline(title: str) -> bool:
     return any(kw in lowered for kw in MACRO_HEADLINE_KEYWORDS)
 
 
+def _month_bounds(target_month: str) -> tuple[str, str]:
+    """Return inclusive start YYYY-MM-DD and exclusive next-month YYYY-MM-DD."""
+    year, month = map(int, target_month.split("-"))
+    start = f"{year:04d}-{month:02d}-01"
+    if month == 12:
+        end = f"{year + 1:04d}-01-01"
+    else:
+        end = f"{year:04d}-{month + 1:02d}-01"
+    return start, end
+
+
 def fetch_fred_candidates(
     cutoff_dt: datetime,
     seen_sources: dict[str, Any],
+    target_month: str = "",
 ) -> list[dict[str, str]]:
     """Query FRED official API for recently updated US macro release series."""
     fred_key = os.getenv("FRED_API_KEY", "").strip()
@@ -497,17 +509,22 @@ def fetch_fred_candidates(
         return []
     candidates: list[dict[str, str]] = []
     cutoff_str = cutoff_dt.strftime("%Y-%m-%d")
+    month_start, month_end = _month_bounds(target_month) if target_month else ("", "")
     for series_id, label in FRED_TRIGGER_SERIES:
         try:
+            params: dict[str, Any] = {
+                "series_id": series_id,
+                "api_key": fred_key,
+                "file_type": "json",
+                "sort_order": "desc",
+                "limit": 2,
+            }
+            if target_month:
+                params["observation_start"] = month_start
+                params["observation_end"] = month_end
             resp = requests.get(
                 "https://api.stlouisfed.org/fred/series/observations",
-                params={
-                    "series_id": series_id,
-                    "api_key": fred_key,
-                    "file_type": "json",
-                    "sort_order": "desc",
-                    "limit": 2,
-                },
+                params=params,
                 timeout=6,
             )
             if not resp.ok:
@@ -521,7 +538,10 @@ def fetch_fred_candidates(
             value = str(latest.get("value", ""))
             if not obs_date or value == ".":
                 continue
-            if realtime_start and realtime_start < cutoff_str and obs_date < cutoff_str:
+            if target_month:
+                if not obs_date.startswith(target_month):
+                    continue
+            elif realtime_start and realtime_start < cutoff_str and obs_date < cutoff_str:
                 continue
             source_key = f"FRED:{series_id}:{obs_date}"
             if source_key in seen_sources:
@@ -534,7 +554,7 @@ def fetch_fred_candidates(
                     "agency": "FRED / US Official",
                     "title": f"{label} ({series_id})",
                     "url": f"https://fred.stlouisfed.org/series/{series_id}",
-                    "published_date": realtime_start or obs_date,
+                    "published_date": obs_date if target_month else (realtime_start or obs_date),
                     "summary": f"최신 관측치={value} (기준일 {obs_date}), 직전치={prev_val}",
                 }
             )
@@ -988,22 +1008,79 @@ def group_candidates_by_country(
     return grouped
 
 
+def fetch_month_google_news_candidates(
+    target_country: str,
+    target_month: str,
+    seen_sources: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Query Google News date-range RSS for historical YYYY-MM macro backfill."""
+    start_str, end_str = _month_bounds(target_month)
+    queries: list[tuple[str, str, str, str]] = [
+        ("KR", "Google News KR Macro", f"(한국은행 OR 기준금리 OR 소비자물가 OR 수출 OR GDP) (site:yna.co.kr OR site:bok.or.kr) after:{start_str} before:{end_str}", "hl=ko&gl=KR&ceid=KR:ko"),
+        ("US", "Google News US Macro", f"(Fed OR FOMC OR CPI OR PCE OR payrolls OR GDP) (site:reuters.com OR site:cnbc.com OR site:bls.gov OR site:bea.gov) after:{start_str} before:{end_str}", "hl=en-US&gl=US&ceid=US:en"),
+        ("EU", "Google News EU Macro", f"(ECB OR Eurostat OR inflation OR GDP OR Leitzins) (site:ecb.europa.eu OR site:euronews.com OR site:tagesschau.de OR site:lemonde.fr OR site:cnbc.com) after:{start_str} before:{end_str}", "hl=en-US&gl=US&ceid=US:en"),
+        ("JP", "Google News JP Macro", f"(BOJ OR 日銀 OR 消費者物価 OR GDP) (site:boj.or.jp OR site:nhk.or.jp OR site:japantimes.co.jp OR site:cnbc.com) after:{start_str} before:{end_str}", "hl=ja&gl=JP&ceid=JP:ja"),
+        ("CN", "Google News CN Macro", f"(PBOC OR CPI OR PMI OR GDP OR 央行 OR 通胀) (site:scmp.com OR site:ftchinese.com OR site:caixin.com OR site:cnbc.com) after:{start_str} before:{end_str}", "hl=zh-CN&gl=CN&ceid=CN:zh-Hans"),
+    ]
+    import urllib.parse
+    candidates: list[dict[str, str]] = []
+    for c_code, agency, q, locale in queries:
+        if target_country != "ALL" and c_code != target_country:
+            continue
+        url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&{locale}"
+        try:
+            resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
+            if not resp.ok:
+                continue
+            root = ET.fromstring(resp.text)
+            for title, link, raw_date, desc in _extract_feed_entries(root):
+                if not title or not link or not looks_like_macro_headline(title):
+                    continue
+                pub_dt = parse_rss_pubdate(raw_date)
+                pub_iso = pub_dt.strftime("%Y-%m-%d") if pub_dt else f"{target_month}-15"
+                if not pub_iso.startswith(target_month):
+                    continue
+                source_key = f"RSS:{link}"
+                if source_key in seen_sources:
+                    continue
+                clean_desc = re.sub(r"<[^>]+>", " ", desc)[:280].strip()
+                candidates.append(
+                    {
+                        "source_key": source_key,
+                        "country": c_code,
+                        "agency": agency,
+                        "title": title,
+                        "url": link,
+                        "published_date": pub_iso,
+                        "summary": clean_desc or title,
+                    }
+                )
+        except (requests.RequestException, ET.ParseError):
+            continue
+    print(f"[Backfill] Google News {target_month}: {len(candidates)} candidate(s)", flush=True)
+    return candidates
+
+
 def collect_macro_candidates(
     target_country: str,
     lookback_days: int,
     seen_sources: dict[str, Any],
+    target_month: str = "",
 ) -> dict[str, list[dict[str, str]]]:
-    """Collect unseen macro candidates strictly grouped into US, KR, JP, and CN."""
+    """Collect unseen macro candidates strictly grouped into KR, US, EU, JP, and CN."""
     cutoff_dt = datetime.now(timezone.utc) - timedelta(days=lookback_days)
     raw_candidates: list[dict[str, str]] = []
     if target_country in ("ALL", "US"):
-        raw_candidates.extend(fetch_fred_candidates(cutoff_dt, seen_sources))
-    if target_country in ("ALL", "KR"):
-        raw_candidates.extend(fetch_ecos_candidates(cutoff_dt, seen_sources))
-        raw_candidates.extend(fetch_kosis_candidates(cutoff_dt, seen_sources))
-    if target_country in ("ALL", "JP"):
-        raw_candidates.extend(fetch_estat_candidates(cutoff_dt, seen_sources))
-    raw_candidates.extend(fetch_rss_candidates(target_country, cutoff_dt, seen_sources))
+        raw_candidates.extend(fetch_fred_candidates(cutoff_dt, seen_sources, target_month=target_month))
+    if target_month:
+        raw_candidates.extend(fetch_month_google_news_candidates(target_country, target_month, seen_sources))
+    else:
+        if target_country in ("ALL", "KR"):
+            raw_candidates.extend(fetch_ecos_candidates(cutoff_dt, seen_sources))
+            raw_candidates.extend(fetch_kosis_candidates(cutoff_dt, seen_sources))
+        if target_country in ("ALL", "JP"):
+            raw_candidates.extend(fetch_estat_candidates(cutoff_dt, seen_sources))
+        raw_candidates.extend(fetch_rss_candidates(target_country, cutoff_dt, seen_sources))
     return group_candidates_by_country(raw_candidates, target_country)
 
 
@@ -1297,6 +1374,7 @@ def load_posts_index() -> dict[str, Any]:
 def request_gemini_macro_items(
     country_buckets: dict[str, list[dict[str, str]]],
     lookback_days: int,
+    backfill_mode: bool = False,
 ) -> list[MacroBriefItem]:
     """Call Gemini per country in 8-item micro-batches without Search grounding."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -1307,7 +1385,7 @@ def request_gemini_macro_items(
 
     client = genai.Client(api_key=api_key)
     system_instruction = (
-        "당신은 미국·한국·일본·중국 거시경제 공식 통계와 통화정책을 압축 요약하는 중립적 리서치 에디터입니다. "
+        "당신은 미국·한국·일본·중국·유럽 거시경제 공식 통계와 통화정책을 압축 요약하는 중립적 리서치 에디터입니다. "
         "모든 문장은 사실에 근거한 객관적 ~합니다/~입니다 체로만 작성하고, "
         "개별 기업 실적이나 근거 없는 루머·가격 전망은 절대 생성하지 마십시오."
     )
@@ -1315,9 +1393,10 @@ def request_gemini_macro_items(
     validated_items: list[MacroBriefItem] = []
     batch_size = 8
     run_start = time.monotonic()
+    budget_sec = 1320 if backfill_mode else MAX_RUN_SECONDS
 
     for country_code in ("KR", "US", "EU", "JP", "CN"):
-        if time.monotonic() - run_start > MAX_RUN_SECONDS:
+        if time.monotonic() - run_start > budget_sec:
             print("[Budget] Time budget reached; saving items collected so far", flush=True)
             break
         country_cands = country_buckets.get(country_code, [])
@@ -1326,7 +1405,7 @@ def request_gemini_macro_items(
         daily_context = fetch_daily_market_context(country_code)
         total_chunks = (len(country_cands) + batch_size - 1) // batch_size
         for chunk_idx in range(total_chunks):
-            if time.monotonic() - run_start > MAX_RUN_SECONDS:
+            if time.monotonic() - run_start > budget_sec:
                 print("[Budget] Time budget reached; saving items collected so far", flush=True)
                 return validated_items
             chunk = country_cands[chunk_idx * batch_size : (chunk_idx + 1) * batch_size]
@@ -1501,6 +1580,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Number of days to look back for official releases.",
     )
     parser.add_argument(
+        "--month",
+        default="",
+        help="Optional target YYYY-MM month for historical backfill.",
+    )
+    parser.add_argument(
+        "--backfill-mode",
+        action="store_true",
+        help="Enable extended 22m time budget and non-fatal partial-save retries.",
+    )
+    parser.add_argument(
         "--dry-run-fixture",
         action="store_true",
         help="Run offline verification with built-in fixture data.",
@@ -1519,7 +1608,12 @@ def main(argv: list[str] | None = None) -> int:
         candidates_to_record: list[dict[str, str]] = []
         macro_items = fixture_macro_items()
     else:
-        country_buckets = collect_macro_candidates(args.country, args.lookback_days, seen_sources)
+        country_buckets = collect_macro_candidates(
+            args.country,
+            args.lookback_days,
+            seen_sources,
+            target_month=args.month.strip(),
+        )
         candidates_to_record = [
             cand
             for country_code in ("KR", "US", "EU", "JP", "CN")
@@ -1528,7 +1622,11 @@ def main(argv: list[str] | None = None) -> int:
         if not candidates_to_record:
             print("No new macro candidates detected; skipping Gemini API call.")
             return 0
-        macro_items = request_gemini_macro_items(country_buckets, args.lookback_days)
+        macro_items = request_gemini_macro_items(
+            country_buckets,
+            args.lookback_days,
+            backfill_mode=args.backfill_mode,
+        )
 
     url_to_source_key = {
         str(cand.get("url", "")).strip(): str(cand.get("source_key", "")).strip()

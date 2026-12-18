@@ -26,10 +26,7 @@ REPORTED_PATH = ROOT_DIR / "data" / "reported_macro.json"
 INDEX_DATA_PATH = ROOT_DIR / "data" / "posts_index.json"
 
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
-DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
-DEFAULT_FINAL_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 MAX_RUN_SECONDS = 780
-SKIPPED_MODELS: set[str] = set()
 
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 HTTP_HEADERS = {
@@ -87,6 +84,29 @@ TRUSTED_SOURCE_MARKERS: tuple[str, ...] = (
     "ecb",
     "eurostat",
     "euronews",
+    "ftchinese",
+    "ft中文网",
+    "caixin",
+    "财新",
+    "stats.gov.cn",
+    "pbc.gov.cn",
+    "tagesschau",
+    "le monde",
+    "lemonde",
+)
+
+PREVIEW_NEWS_MARKERS: tuple[str, ...] = (
+    "발표 예정",
+    "발표를 앞두고",
+    "앞두고",
+    "ahead of",
+    "preview",
+    "expected to release",
+    "set to release",
+    "due out",
+    "upcoming",
+    "eyes on",
+    "what to expect",
 )
 
 BANNED_RUMOR_TERMS: tuple[str, ...] = (
@@ -187,6 +207,34 @@ MACRO_HEADLINE_KEYWORDS: tuple[str, ...] = (
     "manufacturing",
     "exports",
     "imports",
+    "通胀",
+    "物价",
+    "消费者物价",
+    "生产者物价",
+    "制造业",
+    "采购经理",
+    "国内生产总值",
+    "利率",
+    "降息",
+    "加息",
+    "逆回购",
+    "贸易",
+    "出口",
+    "进口",
+    "零售",
+    "失业",
+    "inflation",
+    "verbraucherpreise",
+    "arbeitsmarkt",
+    "arbeitslosen",
+    "leitzins",
+    "zinssatz",
+    "konjunktur",
+    "wirtschaftswachstum",
+    "taux",
+    "croissance",
+    "chômage",
+    "commerce extérieur",
 )
 
 FRED_TRIGGER_SERIES: tuple[tuple[str, str], ...] = (
@@ -395,19 +443,9 @@ def strip_schema_constraints(node: Any) -> Any:
 
 
 def resolve_model_chain() -> list[str]:
-    """Read deduplicated 3-tier Gemini model fallback chain from env vars."""
-    raw_models = [
-        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL,
-        os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
-        or DEFAULT_FALLBACK_MODEL,
-        os.getenv("GEMINI_FINAL_FALLBACK_MODEL", DEFAULT_FINAL_FALLBACK_MODEL).strip()
-        or DEFAULT_FINAL_FALLBACK_MODEL,
-    ]
-    chain: list[str] = []
-    for model_name in raw_models:
-        if model_name not in chain:
-            chain.append(model_name)
-    return chain
+    """Use only the primary Hydrogen model without downgrading quality."""
+    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    return [model_name]
 
 
 def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
@@ -427,9 +465,20 @@ def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
         return None
 
 
+def looks_like_preview_headline(title: str) -> bool:
+    """Reject preview/upcoming release articles that lack published actual figures."""
+    lowered = title.lower()
+    if any(marker in title or marker in lowered for marker in PREVIEW_NEWS_MARKERS):
+        if not re.search(r"\d+(?:\.\d+)?\s*(?:%|bp|억|조|만)", title):
+            return True
+    return False
+
+
 def looks_like_macro_headline(title: str) -> bool:
     """Return True when headline relates to macro indicators rather than corporate earnings or rumors."""
     lowered = title.lower()
+    if looks_like_preview_headline(title):
+        return False
     if any(term in title or term in lowered for term in BANNED_CORPORATE_TERMS + BANNED_RUMOR_TERMS):
         return False
     if any(bad in lowered for bad in ("earnings", "q1 ", "q2 ", "q3 ", "q4 ", "stock ", "shares ")):
@@ -832,6 +881,15 @@ def fetch_rss_candidates(
         ("JP", "NHK 경제", "https://www3.nhk.or.jp/rss/news/cat5.xml", True),
         ("JP", "The Japan Times", "https://www.japantimes.co.jp/feed/", True),
         ("CN", "SCMP China Economy", "https://www.scmp.com/rss/92/feed", True),
+        ("CN", "FT Chinese", "https://www.ftchinese.com/rss/feed", True),
+        (
+            "CN",
+            "Google News China Macro (zh-CN)",
+            "https://news.google.com/rss/search?q=(%E4%B8%AD%E5%9B%BD%E7%BB%8F%E6%B5%8E+OR+CPI+OR+PMI+OR+GDP+OR+%E5%A4%AE%E8%A1%8C+OR+LPR)+(site:reuters.com+OR+site:caixin.com+OR+site:ftchinese.com+OR+site:stats.gov.cn+OR+site:pbc.gov.cn)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+            True,
+        ),
+        ("EU", "Tagesschau Wirtschaft", "https://www.tagesschau.de/wirtschaft/index~rss2.xml", True),
+        ("EU", "Le Monde Économie", "https://www.lemonde.fr/economie/rss_full.xml", True),
         (
             "ALL",
             "CNBC Economy",
@@ -1110,67 +1168,52 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with configurable timeouts, circuit breaker, and 3-tier fallback."""
-    model_chain = resolve_model_chain()
-    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "35") or "35")
-    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "45") or "45")
+    """Call Gemini Hydrogen with configurable timeouts and up to 5 progressive-backoff retries."""
+    model_name = resolve_model_chain()[0]
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "30") or "30")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "55") or "55")
+    backoff_schedule = (15.0, 30.0, 45.0, 60.0)
+    max_attempts = 5
     last_error: Exception | None = None
 
-    for tier_idx, model_name in enumerate(model_chain):
-        if model_name in SKIPPED_MODELS and tier_idx + 1 < len(model_chain):
-            continue
-        max_attempts = 2
-        for attempt in range(1, max_attempts + 1):
-            print(
-                f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
-                flush=True,
-            )
-            try:
-                with _wall_clock_timeout(wall_timeout):
-                    interaction = client.interactions.create(
-                        model=model_name,
-                        system_instruction=system_instruction,
-                        input=prompt,
-                        generation_config={
-                            "thinking_level": "low",
-                            "max_output_tokens": 8192,
-                        },
-                        response_format={
-                            "type": "text",
-                            "mime_type": "application/json",
-                            "schema": schema,
-                        },
-                        store=False,
-                        timeout=http_timeout,
-                    )
-                return extract_json_text(interaction)
-            except Exception as exc:  # noqa: BLE001
-                last_error = exc
-                if not is_retryable_api_error(exc):
-                    raise
-                if is_rate_limit_error(exc) and attempt < max_attempts:
-                    wait_sec = 3.0 + random.uniform(0.0, 0.5)
-                    print(
-                        f"[Retry] {model_name} hit 429/quota; waiting {wait_sec:.2f}s",
-                        flush=True,
-                    )
-                    time.sleep(wait_sec)
-                    continue
-                if tier_idx + 1 < len(model_chain):
-                    if not is_rate_limit_error(exc):
-                        SKIPPED_MODELS.add(model_name)
-                        print(
-                            f"[CircuitBreaker] Skipping {model_name} for remaining chunks in this run",
-                            flush=True,
-                        )
-                    next_model = model_chain[tier_idx + 1]
-                    print(
-                        f"[Fallback] {model_name} failed "
-                        f"({type(exc).__name__}: {str(exc)[:160]}); "
-                        f"switching immediately to {next_model}",
-                        flush=True,
-                    )
-                break
+    for attempt in range(1, max_attempts + 1):
+        print(
+            f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
+            flush=True,
+        )
+        try:
+            with _wall_clock_timeout(wall_timeout):
+                interaction = client.interactions.create(
+                    model=model_name,
+                    system_instruction=system_instruction,
+                    input=prompt,
+                    generation_config={
+                        "thinking_level": "low",
+                        "max_output_tokens": 8192,
+                    },
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema,
+                    },
+                    store=False,
+                    timeout=http_timeout,
+                )
+            return extract_json_text(interaction)
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            if not is_retryable_api_error(exc):
+                raise
+            if attempt < max_attempts:
+                base_wait = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
+                wait_sec = base_wait + random.uniform(0.0, 3.0)
+                print(
+                    f"[Retry] {model_name} hit transient error "
+                    f"({type(exc).__name__}: {str(exc)[:140]}); waiting {wait_sec:.1f}s",
+                    flush=True,
+                )
+                time.sleep(wait_sec)
+                continue
 
     if last_error is not None:
         raise last_error
@@ -1183,11 +1226,24 @@ def has_trusted_source(source_name: str, source_url: str) -> bool:
     return any(marker in combined for marker in TRUSTED_SOURCE_MARKERS)
 
 
+def has_valid_actual_figure(figures: str) -> bool:
+    """Ensure the '실제' slot contains a concrete released value rather than a placeholder."""
+    match = re.search(r"실제\s*([^·]+)", str(figures or ""))
+    if not match:
+        return False
+    actual_val = match.group(1).strip()
+    return actual_val not in ("", "-", "—", "–", "미집계", "N/A", "n/a", "없음", "미정")
+
+
 def is_clean_macro_item(item: MacroBriefItem) -> bool:
-    """Apply inclusion, single-trusted-source, anti-corporate, and anti-slop checks."""
+    """Apply inclusion, single-trusted-source, actual-figure, anti-preview, and anti-slop checks."""
     if not item.is_macro_indicator:
         return False
     if not has_trusted_source(item.source_name, item.source_url):
+        return False
+    if item.source_type == "공식" and not has_valid_actual_figure(item.figures):
+        return False
+    if looks_like_preview_headline(item.title) and not has_valid_actual_figure(item.figures):
         return False
     joined_text = " ".join([item.title, item.figures, item.summary, item.takeaway])
     lowered_text = joined_text.lower()
@@ -1255,12 +1311,22 @@ def request_gemini_macro_items(
                 f"[Batch] {country_code} chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
                 flush=True,
             )
-            raw_json = call_gemini_with_retry_and_fallback(
-                client=client,
-                system_instruction=system_instruction,
-                prompt=build_prompt(country_code, lookback_days, chunk, daily_context),
-                schema=schema,
-            )
+            try:
+                raw_json = call_gemini_with_retry_and_fallback(
+                    client=client,
+                    system_instruction=system_instruction,
+                    prompt=build_prompt(country_code, lookback_days, chunk, daily_context),
+                    schema=schema,
+                )
+            except Exception as exc:  # noqa: BLE001
+                if is_retryable_api_error(exc):
+                    print(
+                        f"[PartialSave] {country_code} chunk {chunk_idx + 1}/{total_chunks} "
+                        f"exhausted 5 retries ({type(exc).__name__}); skipping chunk and keeping prior results.",
+                        flush=True,
+                    )
+                    continue
+                raise
             if not raw_json:
                 continue
             payload = json.loads(raw_json)

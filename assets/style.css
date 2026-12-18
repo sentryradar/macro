@@ -895,9 +895,9 @@ p {
 }
 
 .fig-label {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
 }
 
 .fig-val {
@@ -1001,7 +1001,7 @@ p {
   font-family: var(--font-sans);
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--ink-secondary);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1022,9 +1022,9 @@ p {
 
 .entry-excerpt {
   margin: 0;
-  font-size: 0.9rem;
-  color: var(--ink-secondary);
-  line-height: 1.6;
+  font-size: 0.92rem;
+  color: var(--ink);
+  line-height: 1.62;
 }
 
 .empty-state {
@@ -1086,9 +1086,9 @@ p {
   border-left: 3px solid var(--accent);
   background: var(--surface-subtle);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  font-size: 0.89rem;
-  color: var(--ink-secondary);
-  line-height: 1.58;
+  font-size: 0.9rem;
+  color: var(--ink);
+  line-height: 1.6;
 }
 
 .card-meta-links {
@@ -1811,9 +1811,9 @@ tr:last-child td {
 
   .hero-stage--briefing {
     display: block;
-    min-height: 360px;
+    min-height: 410px;
     padding-top: 2rem;
-    padding-bottom: 1rem;
+    padding-bottom: 1.25rem;
   }
 
   .hero-text-col--briefing {
@@ -1826,7 +1826,6 @@ tr:last-child td {
     right: auto;
     transform: translateX(-50%);
     width: 100%;
-    opacity: 0.42;
   }
 }
 
@@ -1845,10 +1844,6 @@ tr:last-child td {
   .feed-item {
     grid-template-columns: 1fr;
     gap: 0.25rem;
-  }
-
-  .entry-date {
-    margin-left: 0;
   }
 
   th, td {

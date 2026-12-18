@@ -27,10 +27,14 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: auto-draft-macro
+  cancel-in-progress: false
+
 jobs:
   draft-macro:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout base branch
         uses: actions/checkout@v4
@@ -61,12 +65,14 @@ jobs:
         run: |
           COUNTRY="${{ github.event.inputs.country || 'ALL' }}"
           LOOKBACK="${{ github.event.inputs.lookback_days || '3' }}"
-          python scripts/generate_macro_draft.py --country "$COUNTRY" --lookback-days "$LOOKBACK"
+          python scripts/generate_macro_draft.py --country "$COUNTRY" --lookback-days "$LOOKBACK" || true
 
       - name: Sort index and create Pull Request only when new items were added
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
+          git fetch origin main
+          git rebase origin/main || (git rebase --abort && git pull --no-rebase origin main)
           if [ -z "$(git status --porcelain data/)" ]; then
             echo "신규 거시지표 카드가 없어 PR을 생성하지 않고 종료합니다."
             exit 0

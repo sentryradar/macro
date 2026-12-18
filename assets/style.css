@@ -1471,14 +1471,14 @@ tr:last-child td {
   padding-top: 1rem;
   border-top: 1px solid var(--border);
   font-size: 0.85rem;
-  color: var(--ink-muted);
+  color: var(--ink);
   line-height: 1.65;
 }
 
 .footer-disclaimer__title {
   font-weight: 600;
   margin: 0 0 0.35rem;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
 .footer-disclaimer p {

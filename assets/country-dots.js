@@ -145,7 +145,7 @@
       return;
     }
     if (code === "KR") {
-      c.fillStyle = isDark ? "#f1f5f9" : "#ffffff";
+      c.fillStyle = isDark ? "#f1f5f9" : "#cbd5e1";
       c.fillRect(0, 0, SAMPLE_W, SAMPLE_H);
       const tcx = bx + bw * 0.50;
       const tcy = by + bh * 0.48;
@@ -184,7 +184,7 @@
     if (code === "US") {
       const sh = bh / 13;
       for (let i = 0; i < 13; i++) {
-        c.fillStyle = i % 2 === 0 ? "#dc2626" : (isDark ? "#f1f5f9" : "#ffffff");
+        c.fillStyle = i % 2 === 0 ? "#dc2626" : (isDark ? "#f1f5f9" : "#cbd5e1");
         c.fillRect(0, by + i * sh, SAMPLE_W, sh + 1);
       }
       c.fillStyle = "#1e3a8a";
@@ -200,7 +200,7 @@
       return;
     }
     if (code === "JP") {
-      c.fillStyle = isDark ? "#f1f5f9" : "#ffffff";
+      c.fillStyle = isDark ? "#f1f5f9" : "#cbd5e1";
       c.fillRect(0, 0, SAMPLE_W, SAMPLE_H);
       c.fillStyle = "#bc002d";
       c.beginPath();
@@ -286,6 +286,25 @@
     offCtx.clip();
     paintOfficialFlag(offCtx, code, ox, oy, drawW, drawH, isDark);
     offCtx.restore();
+
+    if (!isDark) {
+      offCtx.save();
+      offCtx.beginPath();
+      projPolys.forEach(function (poly) {
+        poly.forEach(function (pt, idx) {
+          const sx = ox + (pt.rx - minRx) * scale;
+          const sy = oy + (pt.ry - minRy) * scale;
+          if (idx === 0) offCtx.moveTo(sx, sy);
+          else offCtx.lineTo(sx, sy);
+        });
+        offCtx.closePath();
+      });
+      offCtx.strokeStyle = "#475569";
+      offCtx.lineWidth = 4.5;
+      offCtx.lineJoin = "round";
+      offCtx.stroke();
+      offCtx.restore();
+    }
 
     const img = offCtx.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data;
     const raw = [];
@@ -401,7 +420,7 @@
       cy = Math.max(boxSize * 0.5 + 22, height * 0.54);
     }
 
-    const alpha = targetCode === "ALL" ? (isDark ? 0.76 : 0.72) : (isDark ? 0.82 : 0.76);
+    const alpha = targetCode === "ALL" ? (isDark ? 0.76 : 0.88) : (isDark ? 0.82 : 0.90);
     const dotR = targetCode === "ALL" ? 1.25 : 1.35;
 
     for (let i = 0; i < currentPts.length; i++) {

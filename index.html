@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="assets/style.css?v=20261218j" />
+  <link rel="stylesheet" href="assets/style.css?v=20261219a" />
   <script>
     (function(){
       try {
@@ -62,7 +62,7 @@
         <div class="hero-text-col--briefing">
           <h1>거시경제 지표 브리핑</h1>
           <p class="lead">
-            전 세계 주요국의 최신 물가, 고용, 금리, 성장률, 무역 발표를<br class="lead-br" /> 실제치·예상치·이전치와 경제 시사점으로 압축 정리합니다.
+            전 세계 주요국의 최신 물가, 고용, 금리, 성장률, <span class="nowrap">무역 발표를</span><br class="lead-br" /> <span class="nowrap">실제치·예상치·이전치와</span> <span class="nowrap">경제 시사점으로</span> <span class="nowrap">압축 정리합니다.</span>
           </p>
         </div>
       </div>
@@ -120,8 +120,8 @@
     </div>
   </footer>
 
-  <script src="assets/theme.js?v=20261218i"></script>
-  <script src="assets/country-dots.js?v=20261218i"></script>
+  <script src="assets/theme.js?v=20261219a"></script>
+  <script src="assets/country-dots.js?v=20261219a"></script>
   <script>
     const COUNTRY_LABEL = {
       KR: "한국 (KR)",
@@ -359,22 +359,63 @@
       renderIndicators();
     });
 
-    fetch("data/posts_index.json")
+    function mergeAndSortItems(chunks) {
+      const byId = {};
+      chunks.forEach(function (arr) {
+        (Array.isArray(arr) ? arr : []).forEach(function (it) {
+          if (it && it.id) byId[it.id] = it;
+        });
+      });
+      const merged = Object.keys(byId).map(function (k) { return byId[k]; });
+      merged.sort(function (a, b) {
+        return String(b.date || "").localeCompare(String(a.date || "")) ||
+          String(b.id || "").localeCompare(String(a.id || ""));
+      });
+      return merged;
+    }
+
+    fetch("data/index_manifest.json")
       .then(function (resp) {
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        if (!resp.ok) throw new Error("No manifest");
         return resp.json();
       })
-      .then(function (payload) {
-        const items = Array.isArray(payload.items) ? payload.items.slice() : [];
-        items.sort(function (a, b) {
-          return String(b.date || "").localeCompare(String(a.date || ""));
-        });
-        allIndicators = items;
-        renderIndicators();
+      .then(function (manifest) {
+        const months = Array.isArray(manifest.months) ? manifest.months : [];
+        if (!months.length) throw new Error("Empty manifest");
+        return fetch(months[0].file)
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(function (firstPayload) {
+            allIndicators = mergeAndSortItems([firstPayload.items]);
+            renderIndicators();
+            if (months.length > 1) {
+              return Promise.all(
+                months.slice(1).map(function (m) {
+                  return fetch(m.file)
+                    .then(function (r) { return r.ok ? r.json() : { items: [] }; })
+                    .then(function (p) { return p.items || []; })
+                    .catch(function () { return []; });
+                })
+              ).then(function (restLists) {
+                allIndicators = mergeAndSortItems([allIndicators].concat(restLists));
+                renderIndicators();
+              });
+            }
+          });
       })
       .catch(function () {
-        loadError = true;
-        renderIndicators();
+        return fetch("data/posts_index.json")
+          .then(function (resp) {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .then(function (payload) {
+            allIndicators = mergeAndSortItems([payload.items]);
+            renderIndicators();
+          })
+          .catch(function () {
+            loadError = true;
+            renderIndicators();
+          });
       });
   </script>
 </body>

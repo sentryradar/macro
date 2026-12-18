@@ -4,6 +4,7 @@
   const ctx = canvas.getContext("2d");
 
   function chaikinSmooth(poly, iterations) {
+    if (!iterations || iterations <= 0) return poly.slice();
     let pts = poly.slice();
     for (let it = 0; it < iterations; it++) {
       const next = [];
@@ -70,10 +71,10 @@
           [40.70,129.20],[40.00,127.95],[39.15,127.45],[38.62,128.35],[37.75,128.92],
           [37.05,129.42],[36.05,129.55],[35.50,129.42],[35.08,129.06],[34.82,128.55],
           [34.72,127.72],[34.48,127.15]
-        ], 2),
+        ], 0),
         chaikinSmooth([
           [33.52,126.52],[33.46,126.92],[33.24,126.82],[33.20,126.48],[33.28,126.18],[33.42,126.25]
-        ], 2)
+        ], 0)
       ]
     },
     US: {
@@ -89,7 +90,7 @@
           [25.2,-80.4],[25.8,-81.6],[29.8,-84.0],[30.3,-89.5],[29.2,-94.8],
           [26.0,-97.2],[29.5,-101.0],[31.8,-106.5],[31.3,-111.0],[32.6,-117.1],
           [34.5,-120.5],[38.0,-123.0],[42.0,-124.3],[46.2,-124.1]
-        ], 2)
+        ], 0)
       ]
     },
     EU: {
@@ -105,10 +106,10 @@
           [44.0,28.0],[41.5,26.0],[38.0,24.0],[37.0,22.0],[40.0,19.0],[45.0,13.5],
           [42.0,16.0],[38.0,16.0],[39.0,12.0],[44.0,9.0],[43.0,4.0],[41.0,2.0],
           [37.0,-2.0],[36.0,-5.5]
-        ], 2),
+        ], 0),
         chaikinSmooth([
           [55.3,-7.5],[54.8,-5.6],[52.2,-6.3],[51.5,-9.8],[53.5,-10.0]
-        ], 2)
+        ], 0)
       ]
     },
     JP: {
@@ -117,9 +118,9 @@
       capital: { lat: 35.68, lon: 139.69 },
       fixedDots: [],
       polys: [
-        chaikinSmooth([[45.4,141.9],[44.1,145.2],[42.8,144.4],[41.5,141.0],[42.5,139.9],[44.2,141.5]], 2),
-        chaikinSmooth([[41.4,141.3],[39.7,142.0],[38.2,141.5],[36.5,140.7],[35.6,140.8],[35.2,139.7],[34.6,138.2],[33.5,135.8],[34.5,135.3],[34.0,133.5],[34.0,131.0],[35.4,132.5],[35.6,135.2],[36.8,136.8],[37.9,139.0],[39.8,139.9],[41.2,140.4]], 2),
-        chaikinSmooth([[33.9,130.8],[32.9,131.9],[31.2,130.8],[32.1,129.9],[33.4,129.7]], 2)
+        chaikinSmooth([[45.4,141.9],[44.1,145.2],[42.8,144.4],[41.5,141.0],[42.5,139.9],[44.2,141.5]], 0),
+        chaikinSmooth([[41.4,141.3],[39.7,142.0],[38.2,141.5],[36.5,140.7],[35.6,140.8],[35.2,139.7],[34.6,138.2],[33.5,135.8],[34.5,135.3],[34.0,133.5],[34.0,131.0],[35.4,132.5],[35.6,135.2],[36.8,136.8],[37.9,139.0],[39.8,139.9],[41.2,140.4]], 0),
+        chaikinSmooth([[33.9,130.8],[32.9,131.9],[31.2,130.8],[32.1,129.9],[33.4,129.7]], 0)
       ]
     },
     CN: {
@@ -135,8 +136,8 @@
           [20.5,110.2],[21.5,108.0],[22.5,103.5],[21.4,100.2],[24.2,97.8],
           [28.0,96.5],[28.0,88.0],[31.5,79.0],[36.0,75.5],[40.0,74.0],
           [44.8,80.5],[48.5,87.0],[46.5,91.0],[42.8,96.5],[44.8,111.5],[49.5,117.5]
-        ], 2),
-        chaikinSmooth([[20.1,110.3],[19.5,110.9],[18.3,109.5],[19.2,108.6]], 2)
+        ], 0),
+        chaikinSmooth([[20.1,110.3],[19.5,110.9],[18.3,109.5],[19.2,108.6]], 0)
       ]
     }
   };
@@ -189,7 +190,7 @@
     return isDark ? [148, 163, 184] : [71, 85, 105];
   }
 
-  const PARTICLE_COUNT = 540;
+  const PARTICLE_COUNT = 1900;
 
   function buildShapeCloud(code, def) {
     const cosRef = Math.cos(def.centerLat * (Math.PI / 180));
@@ -215,7 +216,7 @@
     }
 
     const raw = [];
-    const steps = def.isWorld ? 46 : 38;
+    const steps = def.isWorld ? 72 : 66;
     const dLat = (maxLat - minLat) / steps;
     const dLon = (maxLon - minLon) / steps;
     for (let r = 0; r <= steps; r++) {
@@ -333,9 +334,14 @@
     ctx.clearRect(0, 0, width, height);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-    const boxSize = Math.min(255, width * 0.74, Math.max(165, height - 18));
-    const cx = Math.min(width - boxSize * 0.5 - 20, Math.max(boxSize * 0.5 + 18, width - 175));
-    const cy = Math.max(boxSize * 0.5 + 12, Math.min(height - boxSize * 0.5 - 12, height * 0.50));
+    const isMobile = width < 860;
+    const boxSize = isMobile
+      ? Math.min(250, width * 0.72, Math.max(160, height * 0.48))
+      : Math.min(315, width * 0.40, Math.max(220, height - 16));
+    const cx = isMobile ? width * 0.50 : Math.min(width - boxSize * 0.5 - 24, width * 0.76);
+    const cy = isMobile
+      ? Math.max(boxSize * 0.5 + 12, height - boxSize * 0.5 - 10)
+      : Math.max(boxSize * 0.5 + 10, Math.min(height - boxSize * 0.5 - 10, height * 0.52));
 
     const maxSafeGlow = Math.max(24, Math.min(cx, width - cx, cy, height - cy) * 0.92);
     const glowR = Math.min(138, maxSafeGlow);
@@ -360,7 +366,7 @@
       const alpha = targetCode === "ALL" ? (isDark ? 0.72 : 0.68) : (isDark ? 0.76 : 0.64);
       ctx.fillStyle = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + alpha.toFixed(2) + ")";
       ctx.beginPath();
-      ctx.arc(sx, sy, targetCode === "ALL" ? 1.55 : 1.75, 0, Math.PI * 2);
+      ctx.arc(sx, sy, targetCode === "ALL" ? 1.25 : 1.35, 0, Math.PI * 2);
       ctx.fill();
     }
 

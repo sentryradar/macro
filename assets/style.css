@@ -1,13 +1,13 @@
 /* SentryRadar — Shared Research Archive Stylesheet */
 :root {
-  --bg: #fafafa;
+  --bg: #f3f5f8;
   --surface: #ffffff;
-  --surface-subtle: #f4f4f5;
+  --surface-subtle: #e9eef5;
   --ink: #16161a;
   --ink-secondary: #52525b;
   --ink-muted: #71717a;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
+  --border: #b8c2cf;
+  --border-strong: #8896a8;
   --accent: #1e3a5f;
   --accent-hover: #142944;
   --accent-soft: #edf2f7;
@@ -519,6 +519,11 @@ p {
   color: var(--ink-secondary);
   max-width: 66ch;
   margin-bottom: 1.75rem;
+  text-wrap: balance;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .section-header {
@@ -1491,7 +1496,7 @@ tr:last-child td {
 }
 
 .footer-sep {
-  color: var(--ink-muted);
+  color: var(--ink);
   user-select: none;
 }
 
@@ -1499,15 +1504,15 @@ tr:last-child td {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--ink-muted);
-  font-size: 0.81rem;
-  font-family: var(--font-mono);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-family: var(--font-sans);
   white-space: nowrap;
 }
 
 .footer-visitors strong {
-  color: var(--ink-secondary);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 500;
 }
 
 /* Home Widgets: Market Candlestick Charts & AI Conference Calendar */

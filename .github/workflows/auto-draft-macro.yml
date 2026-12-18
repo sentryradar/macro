@@ -67,7 +67,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
-          if [ -z "$(git status --porcelain data/posts_index.json)" ]; then
+          if [ -z "$(git status --porcelain data/)" ]; then
             echo "신규 거시지표 카드가 없어 PR을 생성하지 않고 종료합니다."
             exit 0
           fi

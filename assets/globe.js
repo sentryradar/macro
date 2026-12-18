@@ -265,28 +265,30 @@
     ctx.clearRect(0, 0, width, height);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-    // Identical size and right-aligned placement on both PC and Mobile
-    const radius = Math.min(126, Math.max(88, Math.min(width, height) * 0.40));
-    const cx = Math.max(radius + 14, width - 160);
-    const cy = Math.max(radius + 14, Math.min(height - radius - 14, height * 0.49));
+    // Unified right-side anchor & boundary-clamped radial halo so it never clips
+    const radius = Math.min(104, Math.max(76, Math.min(width, height) * 0.36));
+    const cx = Math.min(width - radius - 22, Math.max(radius + 18, width - 168));
+    const cy = Math.max(radius + 14, Math.min(height - radius - 14, height * 0.50));
     const fov = radius * 3.4;
 
     const cosCLat = Math.cos(centerLat);
     const sinCLat = Math.sin(centerLat);
 
-    const halo = ctx.createRadialGradient(cx, cy, radius * 0.18, cx, cy, radius * 1.15);
+    const maxSafeHalo = Math.max(24, Math.min(cx, width - cx, cy, height - cy) * 0.92);
+    const haloR = Math.min(radius * 1.15, maxSafeHalo);
+    const halo = ctx.createRadialGradient(cx, cy, haloR * 0.1, cx, cy, haloR);
     if (isDark) {
-      halo.addColorStop(0, "rgba(56, 189, 248, 0.09)");
-      halo.addColorStop(0.65, "rgba(15, 23, 42, 0.04)");
+      halo.addColorStop(0, "rgba(56, 189, 248, 0.10)");
+      halo.addColorStop(0.55, "rgba(15, 23, 42, 0.03)");
       halo.addColorStop(1, "rgba(0, 0, 0, 0)");
     } else {
       halo.addColorStop(0, "rgba(15, 23, 42, 0.06)");
-      halo.addColorStop(0.65, "rgba(148, 163, 184, 0.03)");
+      halo.addColorStop(0.55, "rgba(148, 163, 184, 0.025)");
       halo.addColorStop(1, "rgba(255, 255, 255, 0)");
     }
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.15, 0, Math.PI * 2);
+    ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
     ctx.fill();
 
     drawGraticule(cx, cy, radius, fov, cosCLat, sinCLat, centerLon, isDark);

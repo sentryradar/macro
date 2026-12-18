@@ -189,6 +189,44 @@ BANNED_SLOP_PHRASES: tuple[str, ...] = (
 )
 
 
+MacroSector = Literal["물가", "고용", "금리", "성장", "소비", "무역", "부동산", "심리"]
+
+
+def normalize_macro_sector(value: Any) -> MacroSector:
+    """Normalize raw indicator tags or abbreviations into pure Korean sector labels."""
+    text = str(value or "").strip()
+    allowed: tuple[MacroSector, ...] = (
+        "물가",
+        "고용",
+        "금리",
+        "성장",
+        "소비",
+        "무역",
+        "부동산",
+        "심리",
+    )
+    if text in allowed:
+        return text  # type: ignore[return-value]
+    lowered = text.lower()
+    if any(k in lowered for k in ("cpi", "ppi", "pce", "물가", "인플레", "cgpi", "sppi")):
+        return "물가"
+    if any(k in lowered for k in ("고용", "실업", "payroll", "nfp", "jolts", "임금", "청구", "job")):
+        return "고용"
+    if any(k in lowered for k in ("금리", "fed", "fomc", "bok", "금통위", "boj", "pboc", "lpr", "역레포", "콜금리", "수익률", "rate")):
+        return "금리"
+    if any(k in lowered for k in ("소비", "소매", "retail", "소득", "저축")):
+        return "소비"
+    if any(k in lowered for k in ("수출", "수입", "무역", "경상수지", "환율", "외환", "trade")):
+        return "무역"
+    if any(k in lowered for k in ("주택", "부동산", "전세", "착공", "미분양", "home", "housing")):
+        return "부동산"
+    if any(k in lowered for k in ("심리", "pmi", "tankan", "단칸", "신뢰", "선행", "사쿠라", "sentiment", "confidence")):
+        return "심리"
+    if any(k in lowered for k in ("gdp", "성장", "산업생산", "광공업", "공업부가가치", "production")):
+        return "성장"
+    return "성장"
+
+
 class MacroBriefItem(BaseModel):
     """Validated compressed card-first macro release item emitted by Gemini."""
 
@@ -197,7 +235,7 @@ class MacroBriefItem(BaseModel):
         pattern=r"^(US|KR|JP|CN)-[A-Z0-9-]{4,48}-\d{4}-\d{2}(-\d{2})?$",
     )
     country: Literal["US", "KR", "JP", "CN"]
-    indicator_badge: str = Field(..., min_length=2, max_length=32)
+    indicator_badge: MacroSector
     title: str = Field(..., min_length=6, max_length=120)
     published_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     impact: Literal["positive", "negative", "neutral"]
@@ -206,7 +244,27 @@ class MacroBriefItem(BaseModel):
     takeaway: str = Field(..., min_length=12, max_length=240)
     source_name: str = Field(..., min_length=2, max_length=60)
     source_url: str = Field(..., min_length=12, max_length=400)
+    forecast_source_name: str = Field(default="", max_length=60)
+    forecast_source_url: str = Field(default="", max_length=400)
     is_macro_indicator: bool = True
+
+    @field_validator("release_id", mode="before")
+    @classmethod
+    def normalize_release_id(cls, value: Any) -> str:
+        """Normalize LLM-emitted release_id to uppercase alphanumeric hyphen format."""
+        return re.sub(r"[^A-Z0-9-]+", "-", str(value).strip().upper()).strip("-")
+
+    @field_validator("indicator_badge", mode="before")
+    @classmethod
+    def coerce_indicator_badge(cls, value: Any) -> MacroSector:
+        """Map raw tags/abbreviations to pure Korean macro sector taxonomy."""
+        return normalize_macro_sector(value)
+
+    @field_validator("forecast_source_name", mode="before")
+    @classmethod
+    def coerce_forecast_source_name(cls, value: Any) -> str:
+        """Normalize optional forecast outlet name to string."""
+        return str(value or "").strip()[:60]
 
     @field_validator("source_url")
     @classmethod
@@ -220,11 +278,47 @@ class MacroBriefItem(BaseModel):
             raise ValueError("source_url must include a valid host")
         return cleaned
 
+    @field_validator("forecast_source_url", mode="before")
+    @classmethod
+    def validate_forecast_source_url(cls, value: Any) -> str:
+        """Validate optional consensus news URL uses HTTP(S), or return empty string."""
+        cleaned = str(value or "").strip()
+        if not cleaned:
+            return ""
+        if not cleaned.startswith(("https://", "http://")):
+            return ""
+        host = urlparse(cleaned).netloc.lower()
+        return cleaned if host else ""
+
 
 class MacroBatchResponse(BaseModel):
     """Top-level JSON container returned by Gemini."""
 
     items: list[MacroBriefItem] = Field(default_factory=list, max_length=12)
+
+
+class ForecastUpdateItem(BaseModel):
+    """Consensus forecast backfill payload for an existing macro card."""
+
+    release_id: str
+    updated_figures: str = Field(..., min_length=3, max_length=140)
+    forecast_source_name: str = Field(..., min_length=2, max_length=60)
+    forecast_source_url: str = Field(..., min_length=12, max_length=400)
+
+    @field_validator("forecast_source_url")
+    @classmethod
+    def validate_update_forecast_url(cls, value: str) -> str:
+        """Ensure backfill consensus URL uses HTTP(S) with a valid host."""
+        cleaned = value.strip()
+        if not cleaned.startswith(("https://", "http://")) or not urlparse(cleaned).netloc:
+            raise ValueError("forecast_source_url must be a valid HTTP(S) URL")
+        return cleaned
+
+
+class ForecastUpdateBatch(BaseModel):
+    """Top-level JSON container for consensus forecast backfill updates."""
+
+    updates: list[ForecastUpdateItem] = Field(default_factory=list, max_length=12)
 
 
 def strip_schema_constraints(node: Any) -> Any:
@@ -534,8 +628,12 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
 
     for entry_el in root.findall(f".//{ATOM_NS}entry")[:12]:
         title_el = entry_el.find(f"{ATOM_NS}title")
-        pub_el = entry_el.find(f"{ATOM_NS}published") or entry_el.find(f"{ATOM_NS}updated")
-        summary_el = entry_el.find(f"{ATOM_NS}summary") or entry_el.find(f"{ATOM_NS}content")
+        pub_el = entry_el.find(f"{ATOM_NS}published")
+        if pub_el is None:
+            pub_el = entry_el.find(f"{ATOM_NS}updated")
+        summary_el = entry_el.find(f"{ATOM_NS}summary")
+        if summary_el is None:
+            summary_el = entry_el.find(f"{ATOM_NS}content")
         link = ""
         for link_el in entry_el.findall(f"{ATOM_NS}link"):
             rel = (link_el.get("rel") or "alternate").lower()
@@ -783,10 +881,11 @@ def build_prompt(
         "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 US/KR/JP/CN 공식 거시지표·통화정책·물가·고용·금리 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
         "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트는 절대 포함하지 마십시오.\n"
         "3. 신뢰 출처 즉시 출판 원칙: 복수 매체 교차검증이 가능할 때는 함께 반영하되, 공식 기관(Fed·BLS·BEA·FRED·한국은행 ECOS·국가데이터처 KOSIS·BOJ·e-Stat·NBS·PBOC)이나 최상위 신뢰 언론사(Reuters·Bloomberg·WSJ·CNBC·FT·MarketWatch·Nikkei·연합뉴스)가 단독 보도한 중요 거시지표/금리 결정도 바로 출판하십시오.\n"
-        "4. 카드 압축 원칙: 별도 상세 페이지 없이 카드 한 장으로 핵심을 읽을 수 있게 summary는 2~3문장의 객관적 ~합니다/~입니다 체로 압축하고, figures는 '실제 X · 예상 Y · 이전 Z' 형태로 한 줄 요약(예상치가 없으면 '실제 X · 이전 Z')하며, takeaway에는 환율·금리·경기에 미치는 1줄 경제 시사점을 작성하십시오.\n"
-        "5. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
-        "6. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 4개국에서 고르게 중요 발표가 발견되면 최대 12건까지 모두 포함하십시오.\n"
-        "7. 해당 기준에 맞는 신규 발표가 없으면 items를 []로 반환하십시오.\n\n"
+        "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하고(약어·영문 금지), 별도 상세 페이지 없이 카드 한 장으로 핵심을 읽을 수 있게 summary는 2~3문장의 객관적 ~합니다/~입니다 체로 압축하며, takeaway에는 환율·금리·경기에 미치는 1줄 경제 시사점을 작성하십시오.\n"
+        "5. 예상치(Consensus) 및 출처 규칙: 후보 목록 내 신뢰 언론 기사(Reuters·Bloomberg·WSJ·CNBC·MarketWatch·FT·Nikkei·연합뉴스 등)에 시장 예상치(컨센서스)가 명확히 언급된 경우에만 figures를 '실제 X · 예상 Y · 이전 Z'로 작성하고 forecast_source_name(언론사명)과 forecast_source_url(기사 URL)을 반드시 함께 기록하십시오. 공식 통계만 먼저 발표되고 뉴스 예상치가 확인되지 않을 때는 수치를 추측하지 말고 '실제 X · 예상 미집계 · 이전 Z'(이전치가 없으면 '실제 X · 예상 미집계')로 바로 출판하며 forecast_source_name과 forecast_source_url은 빈 문자열 \"\"로 두십시오.\n"
+        "6. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
+        "7. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 4개국에서 고르게 중요 발표가 발견되면 최대 12건까지 모두 포함하십시오.\n"
+        "8. 해당 기준에 맞는 신규 발표가 없으면 items를 []로 반환하십시오.\n\n"
         f"사전 수집된 신규 후보 목록:\n{candidates_json}\n\n"
         f"당일 공식 금리·스프레드 참고 수치:\n{daily_context}\n"
     )
@@ -859,7 +958,7 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with 75s wall-clock cap, fast 429 retry, and 3-tier fallback."""
+    """Call Gemini models with 90s wall-clock cap, low thinking, and 3-tier fallback."""
     model_chain = resolve_model_chain()
     last_error: Exception | None = None
 
@@ -871,18 +970,22 @@ def call_gemini_with_retry_and_fallback(
                 flush=True,
             )
             try:
-                with _wall_clock_timeout(75):
+                with _wall_clock_timeout(90):
                     interaction = client.interactions.create(
                         model=model_name,
                         system_instruction=system_instruction,
                         input=prompt,
+                        generation_config={
+                            "thinking_level": "low",
+                            "max_output_tokens": 4096,
+                        },
                         response_format={
                             "type": "text",
                             "mime_type": "application/json",
                             "schema": schema,
                         },
                         store=False,
-                        timeout=45.0,
+                        timeout=60.0,
                     )
                 return extract_json_text(interaction)
             except Exception as exc:  # noqa: BLE001
@@ -900,7 +1003,8 @@ def call_gemini_with_retry_and_fallback(
                 if tier_idx + 1 < len(model_chain):
                     next_model = model_chain[tier_idx + 1]
                     print(
-                        f"[Fallback] {model_name} unavailable/timed out; "
+                        f"[Fallback] {model_name} failed "
+                        f"({type(exc).__name__}: {str(exc)[:160]}); "
                         f"switching immediately to {next_model}",
                         flush=True,
                     )
@@ -989,13 +1093,109 @@ def request_gemini_macro_items(
     return validated_items[:12]
 
 
+def backfill_missing_forecasts(
+    index_items: list[dict[str, Any]],
+    candidates: list[dict[str, str]],
+) -> int:
+    """Backfill '예상 미집계' cards within 7 days when news RSS provides consensus."""
+    cutoff_date = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
+    pending_items = [
+        {
+            "id": str(entry.get("id", "")),
+            "country": str(entry.get("country", "")),
+            "title": str(entry.get("title", "")),
+            "date": str(entry.get("date", "")),
+            "figures": str(entry.get("figures", "")),
+        }
+        for entry in index_items
+        if "예상 미집계" in str(entry.get("figures", ""))
+        and str(entry.get("date", "")) >= cutoff_date
+    ]
+    news_candidates = [
+        cand
+        for cand in candidates
+        if str(cand.get("source_key", "")).startswith("RSS:")
+        and any(
+            marker in f"{cand.get('agency', '')} {cand.get('url', '')}".lower()
+            for marker in ("cnbc", "marketwatch", "nikkei", "연합뉴스", "yna", "reuters", "wsj", "ft")
+        )
+    ]
+    if not pending_items or not news_candidates:
+        return 0
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return 0
+
+    from google import genai  # pylint: disable=import-outside-toplevel
+
+    client = genai.Client(api_key=api_key)
+    system_instruction = (
+        "당신은 거시경제 지표의 시장 예상치(컨센서스)를 후속 매칭하는 정확성 검증 에디터입니다. "
+        "후보 뉴스 기사에 해당 지표의 시장 예상치가 명확히 기재된 경우에만 업데이트를 생성하고, "
+        "근거가 부족하면 절대 수치를 추측하지 말고 빈 리스트를 반환하십시오."
+    )
+    prompt = (
+        "아래 '예상 미집계' 상태인 기존 지표 목록에 대해, 신규 수집된 신뢰 뉴스 기사에서 해당 발표의 "
+        "시장 예상치(컨센서스)가 확인되는 항목만 updated_figures('실제 X · 예상 Y · 이전 Z')와 "
+        "forecast_source_name, forecast_source_url을 반환하십시오.\n"
+        "- 후보 뉴스 URL에 없는 출처나 수치는 절대 지어내지 마십시오.\n"
+        "- 기존 figures의 '실제' 및 '이전' 수치는 유지하고 '예상 미집계' 부분만 교체하십시오.\n\n"
+        f"예상 미집계 대기 목록:\n{json.dumps(pending_items, ensure_ascii=False, indent=2)}\n\n"
+        f"신규 뉴스 후보 목록:\n{json.dumps(news_candidates, ensure_ascii=False, indent=2)}\n"
+    )
+    raw_json = call_gemini_with_retry_and_fallback(
+        client=client,
+        system_instruction=system_instruction,
+        prompt=prompt,
+        schema=strip_schema_constraints(ForecastUpdateBatch.model_json_schema()),
+    )
+    if not raw_json:
+        return 0
+    payload = json.loads(raw_json)
+    raw_updates = payload.get("updates", []) if isinstance(payload, dict) else []
+    if not isinstance(raw_updates, list):
+        return 0
+
+    candidate_urls = {str(cand.get("url", "")).strip() for cand in news_candidates}
+    entries_by_id: dict[str, dict[str, Any]] = {
+        str(entry.get("id", "")): entry for entry in index_items if entry.get("id")
+    }
+    updated_count = 0
+    for raw_upd in raw_updates:
+        try:
+            upd = ForecastUpdateItem.model_validate(raw_upd)
+        except ValidationError as exc:
+            print(f"[SKIP invalid forecast update] {exc}", flush=True)
+            continue
+        target_entry = entries_by_id.get(upd.release_id)
+        if not target_entry:
+            continue
+        if "예상 미집계" in upd.updated_figures or "예상 " not in upd.updated_figures:
+            continue
+        if upd.forecast_source_url not in candidate_urls and not has_trusted_source(
+            upd.forecast_source_name,
+            upd.forecast_source_url,
+        ):
+            continue
+        target_entry["figures"] = upd.updated_figures
+        target_entry["forecast_source_name"] = upd.forecast_source_name
+        target_entry["forecast_source_url"] = upd.forecast_source_url
+        updated_count += 1
+        print(
+            f"[BACKFILL forecast] {upd.release_id} <- {upd.forecast_source_name}",
+            flush=True,
+        )
+    return updated_count
+
+
 def fixture_macro_items() -> list[MacroBriefItem]:
     """Provide deterministic fixture data for offline --dry-run-fixture tests."""
     return [
         MacroBriefItem(
             release_id="US-BLS-CPI-2026-12",
             country="US",
-            indicator_badge="CPI · 물가",
+            indicator_badge="물가",
             title="미국 2026년 12월 소비자물가지수(CPI) 발표 요약",
             published_date="2026-12-17",
             impact="positive",
@@ -1007,6 +1207,8 @@ def fixture_macro_items() -> list[MacroBriefItem]:
             takeaway="물가 경로가 예상 범위 내에 머물면서 연준 통화정책 불확실성이 완화되는 우호적 신호입니다.",
             source_name="미국 노동통계국 (BLS)",
             source_url="https://www.bls.gov/cpi/",
+            forecast_source_name="Reuters",
+            forecast_source_url="https://www.reuters.com/markets/us/",
             is_macro_indicator=True,
         )
     ]
@@ -1079,28 +1281,33 @@ def main(argv: list[str] | None = None) -> int:
             "source_url": item.source_url,
             "recorded_at": now_iso,
         }
-        index_items.insert(
-            0,
-            {
-                "id": item.release_id,
-                "title": item.title,
-                "date": item.published_date,
-                "country": item.country,
-                "indicator": item.indicator_badge,
-                "impact": item.impact,
-                "figures": item.figures,
-                "summary": item.summary,
-                "takeaway": item.takeaway,
-                "source_name": item.source_name,
-                "source_url": item.source_url,
-            },
-        )
+        entry_payload: dict[str, Any] = {
+            "id": item.release_id,
+            "title": item.title,
+            "date": item.published_date,
+            "country": item.country,
+            "indicator": item.indicator_badge,
+            "impact": item.impact,
+            "figures": item.figures,
+            "summary": item.summary,
+            "takeaway": item.takeaway,
+            "source_name": item.source_name,
+            "source_url": item.source_url,
+        }
+        if item.forecast_source_name and item.forecast_source_url:
+            entry_payload["forecast_source_name"] = item.forecast_source_name
+            entry_payload["forecast_source_url"] = item.forecast_source_url
+        index_items.insert(0, entry_payload)
         existing_ids.add(item.release_id)
         existing_urls.add(item.source_url)
         created_count += 1
         print(f"[CREATED] {item.release_id} ({item.country} / {item.impact})")
 
-    if created_count > 0:
+    backfilled_count = 0
+    if not args.dry_run_fixture and candidates_to_record:
+        backfilled_count = backfill_missing_forecasts(index_items, candidates_to_record)
+
+    if created_count > 0 or backfilled_count > 0:
         for cand in candidates_to_record:
             seen_sources[cand["source_key"]] = now_iso
         REPORTED_PATH.write_text(

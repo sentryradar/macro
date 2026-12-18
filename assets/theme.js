@@ -155,12 +155,35 @@
     } catch (e) {}
   }
 
+  function initPageTransitions() {
+    if (window.CSS && typeof window.CSS.supports === "function" && window.CSS.supports("view-transition-name: none")) {
+      return;
+    }
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    document.querySelectorAll(".subnav-link, .brand").forEach(function (link) {
+      link.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        if (link.getAttribute("aria-current") === "page") return;
+        const href = link.getAttribute("href");
+        if (!href || href.startsWith("#")) return;
+        e.preventDefault();
+        document.body.classList.add("is-page-leaving");
+        window.setTimeout(function () {
+          window.location.href = link.href;
+        }, 140);
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme(getPreferredTheme());
     document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
       btn.addEventListener("click", toggleTheme);
     });
     initMobileMenu();
+    initPageTransitions();
     initVisitorCounter();
   });
 

@@ -2,7 +2,7 @@ name: Auto Draft Macro Briefings
 
 on:
   schedule:
-    - cron: "24 * * * *"
+    - cron: "15 * * * *"
   workflow_dispatch:
     inputs:
       country:
@@ -12,8 +12,9 @@ on:
         type: choice
         options:
           - ALL
-          - US
           - KR
+          - US
+          - EU
           - JP
           - CN
       lookback_days:
@@ -51,10 +52,8 @@ jobs:
           PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
-          GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash' }}
-          GEMINI_FINAL_FALLBACK_MODEL: ${{ vars.GEMINI_FINAL_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
-          GEMINI_HTTP_TIMEOUT: "35"
-          GEMINI_WALL_TIMEOUT: "45"
+          GEMINI_HTTP_TIMEOUT: "30"
+          GEMINI_WALL_TIMEOUT: "55"
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}

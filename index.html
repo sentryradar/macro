@@ -11,12 +11,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>거시경제 — SENTRYRADAR</title>
-  <meta name="description" content="미국·한국·일본·중국(US · KR · JP · CN) 주요 거시경제 지표 발표를 공식 통계 기준으로 정리하는 아카이브입니다." />
+  <meta name="description" content="전 세계 주요국(한국 · 미국 · 유럽 · 일본 · 중국) 거시경제 지표 발표와 통화정책을 1차 출처 기준으로 정리하는 브리핑입니다." />
   <link rel="canonical" href="https://sentryradar.github.io/macro/" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="assets/style.css" />
+  <link rel="stylesheet" href="assets/style.css?v=20261218" />
   <script>
     (function(){
       try {
@@ -66,9 +66,9 @@
     <section class="hero-stage hero-stage--sub" aria-label="거시경제 소개">
       <canvas class="hero-globe-canvas" id="hero-globe" aria-hidden="true"></canvas>
       <div class="container">
-        <h1>거시경제 지표 아카이브</h1>
+        <h1>거시경제 지표 브리핑</h1>
         <p class="lead">
-          미국 · 한국 · 일본 · 중국(US · KR · JP · CN)의 최신 물가, 고용, 금리, 성장률, 무역 발표를 실제치·예상치·이전치와 경제 시사점으로 압축 정리합니다.
+          전 세계 주요국의 최신 물가, 고용, 금리, 성장률, 무역 발표를 실제치·예상치·이전치와 경제 시사점으로 압축 정리합니다.
         </p>
       </div>
     </section>
@@ -79,19 +79,21 @@
           <button class="pill is-active" type="button" data-country="전체">전체</button>
           <button class="pill" type="button" data-country="KR">한국 (KR)</button>
           <button class="pill" type="button" data-country="US">미국 (US)</button>
+          <button class="pill" type="button" data-country="EU">유럽 (EU)</button>
           <button class="pill" type="button" data-country="JP">일본 (JP)</button>
           <button class="pill" type="button" data-country="CN">중국 (CN)</button>
         </div>
       </div>
 
-      <div class="archive-grid" id="indicator-list"></div>
-      <nav class="pagination-bar" id="pagination-bar" aria-label="페이지 이동"></nav>
-      <div class="archive-bottom-bar">
+      <div class="archive-search-row">
         <div class="search-box">
           <svg class="search-box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input class="search-input" id="indicator-search" type="search" placeholder="물가, 고용, 금리, 금통위, BoJ, NBS 검색…" aria-label="지표 검색" />
+          <input class="search-input" id="indicator-search" type="search" placeholder="물가, 고용, 금리, 금통위, ECB, BOJ, NBS 검색…" aria-label="지표 검색" />
         </div>
       </div>
+
+      <div class="archive-grid" id="indicator-list"></div>
+      <nav class="pagination-bar" id="pagination-bar" aria-label="페이지 이동"></nav>
 
       <!-- Google AdSense 슬롯 (목록 하단, 승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
       <aside class="ad-slot" aria-label="광고" data-ad-slot="archive-bottom">
@@ -119,11 +121,12 @@
   </footer>
 
   <script src="assets/theme.js"></script>
-  <script src="assets/country-dots.js"></script>
+  <script src="assets/country-dots.js?v=20261218"></script>
   <script>
     const COUNTRY_LABEL = {
-      US: "미국 (US)",
       KR: "한국 (KR)",
+      US: "미국 (US)",
+      EU: "유럽 (EU)",
       JP: "일본 (JP)",
       CN: "중국 (CN)"
     };
@@ -206,8 +209,10 @@
         const matchCountry = activeCountry === "전체" || item.country === activeCountry;
         const haystack = [
           item.title,
+          item.original_title || "",
           item.country,
           COUNTRY_LABEL[item.country] || "",
+          item.source_type || "",
           item.indicator,
           item.figures || "",
           item.summary || item.excerpt || "",
@@ -232,8 +237,11 @@
       listEl.innerHTML = pageItems.map(function (item) {
         const impactInfo = IMPACT_META[item.impact] || IMPACT_META.neutral;
         const sourceUrl = item.source_url || item.url || "#";
-        const figuresHtml = item.figures
-          ? '<p class="macro-figures">' + escapeHtml(item.figures) + "</p>"
+        const sourceType = item.source_type === "뉴스" ? "뉴스" : "공식";
+        const sourceTypeCls = sourceType === "뉴스" ? "badge--news" : "badge--official";
+        const cleanFigures = (item.figures || "").replace(/예상\s*미집계/g, "예상 —");
+        const figuresHtml = cleanFigures
+          ? '<p class="macro-figures">' + escapeHtml(cleanFigures) + "</p>"
           : "";
         const summaryText = item.summary || item.excerpt || "";
         const takeawayHtml = item.takeaway
@@ -250,16 +258,20 @@
         const titleHtml = sourceUrl !== "#"
           ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.title) + "</a>"
           : escapeHtml(item.title);
+        const origTitleHtml = (sourceType === "뉴스" && item.original_title)
+          ? '<p class="entry-title-orig">' + escapeHtml(item.original_title) + "</p>"
+          : "";
 
         return (
           '<article class="entry-card">' +
             '<div class="entry-top">' +
               '<span class="badge badge--macro">' + escapeHtml(COUNTRY_LABEL[item.country] || item.country) + "</span>" +
+              '<span class="badge ' + sourceTypeCls + '">' + sourceType + "</span>" +
               '<span class="badge badge--neutral">' + escapeHtml(item.indicator || "") + "</span>" +
               '<span class="entry-date">' + escapeHtml(item.date || "") + "</span>" +
             "</div>" +
             '<div class="entry-title-row">' +
-              '<h2 class="entry-title">' + titleHtml + "</h2>" +
+              '<div><h2 class="entry-title">' + titleHtml + "</h2>" + origTitleHtml + "</div>" +
               '<span class="signal-badge ' + impactInfo.cls + '" aria-label="' + impactInfo.aria + '">' + impactInfo.label + "</span>" +
             "</div>" +
             figuresHtml +
@@ -292,7 +304,7 @@
         activeCountry = btn.getAttribute("data-country");
         currentPage = 1;
         if (window.SentryRadarCountryDots) {
-          window.SentryRadarCountryDots.focusCountry(activeCountry === "전체" ? "KR" : activeCountry);
+          window.SentryRadarCountryDots.focusCountry(activeCountry === "전체" ? "ALL" : activeCountry);
         }
         renderIndicators();
       });

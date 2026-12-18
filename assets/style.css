@@ -641,6 +641,7 @@ p {
 
 .archive-search-row .search-input {
   width: 100%;
+  max-width: none;
   padding: 0.58rem 0.9rem 0.58rem 2.35rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);

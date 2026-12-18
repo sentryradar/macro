@@ -2,7 +2,7 @@ name: Auto Draft Macro Briefings
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "24 * * * *"
   workflow_dispatch:
     inputs:
       country:
@@ -29,7 +29,7 @@ permissions:
 jobs:
   draft-macro:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
       - name: Checkout base branch
         uses: actions/checkout@v4
@@ -53,6 +53,8 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash' }}
           GEMINI_FINAL_FALLBACK_MODEL: ${{ vars.GEMINI_FINAL_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_HTTP_TIMEOUT: "90"
+          GEMINI_WALL_TIMEOUT: "120"
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
@@ -81,8 +83,9 @@ jobs:
           git commit -m "[Add] auto-drafted macro indicator cards"
           git push -u origin "$BRANCH_NAME"
 
-          gh pr create \
+          PR_URL=$(gh pr create \
             --base main \
             --head "$BRANCH_NAME" \
             --title "[Auto-Draft] 거시경제 지표 브리핑 업데이트 ($(date -u +%Y-%m-%d))" \
-            --body "GitHub Actions가 US/KR/JP/CN 공식 API·RSS에서 신규 거시지표 발표를 확인해 생성한 카드 브리핑 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."
+            --body "GitHub Actions가 US/KR/JP/CN 공식 API·RSS에서 신규 거시지표 발표를 확인해 자동 생성 및 머지한 카드 브리핑 PR입니다.")
+          gh pr merge "$PR_URL" --merge --delete-branch

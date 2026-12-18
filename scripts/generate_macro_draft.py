@@ -72,6 +72,27 @@ TRUSTED_SOURCE_MARKERS: tuple[str, ...] = (
     "yonhap",
     "연합뉴스",
     "닛케이",
+    "nhk",
+    "japan times",
+    "japantimes",
+    "scmp",
+    "south china morning post",
+    "meti",
+    "총무성",
+    "내각부",
+    "재무성",
+)
+
+BANNED_RUMOR_TERMS: tuple[str, ...] = (
+    "찌라시",
+    "루머",
+    "풍문",
+    "카더라",
+    "미확인 소문",
+    "unconfirmed rumor",
+    "gossip",
+    "affair",
+    "scandal",
 )
 
 BANNED_CORPORATE_TERMS: tuple[str, ...] = (
@@ -130,6 +151,36 @@ MACRO_HEADLINE_KEYWORDS: tuple[str, ...] = (
     "경상수지",
     "단칸",
     "역레포",
+    "日銀",
+    "物価",
+    "消費者物価",
+    "金利",
+    "利上げ",
+    "利下げ",
+    "短観",
+    "貿易",
+    "輸出",
+    "輸入",
+    "失業",
+    "賃金",
+    "景気",
+    "鉱工業",
+    "経常収支",
+    "為替",
+    "tokyo",
+    "bank of japan",
+    "yen",
+    "beijing",
+    "yuan",
+    "seoul",
+    "won",
+    "treasury",
+    "tariff",
+    "housing",
+    "sentiment",
+    "manufacturing",
+    "exports",
+    "imports",
 )
 
 FRED_TRIGGER_SERIES: tuple[tuple[str, str], ...] = (
@@ -369,9 +420,9 @@ def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
 
 
 def looks_like_macro_headline(title: str) -> bool:
-    """Return True when headline relates to macro indicators rather than corporate earnings."""
+    """Return True when headline relates to macro indicators rather than corporate earnings or rumors."""
     lowered = title.lower()
-    if any(term in title for term in BANNED_CORPORATE_TERMS):
+    if any(term in title or term in lowered for term in BANNED_CORPORATE_TERMS + BANNED_RUMOR_TERMS):
         return False
     if any(bad in lowered for bad in ("earnings", "q1 ", "q2 ", "q3 ", "q4 ", "stock ", "shares ")):
         if not any(macro in lowered for macro in ("cpi", "ppi", "gdp", "pmi", "fed", "inflation", "rate")):
@@ -614,7 +665,7 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
     records: list[tuple[str, str, str | None, str]] = []
     rss_items = root.findall(".//item")
     if rss_items:
-        for item_el in rss_items[:12]:
+        for item_el in rss_items[:60]:
             title_el = item_el.find("title")
             link_el = item_el.find("link")
             pub_el = item_el.find("pubDate")
@@ -626,7 +677,7 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
             records.append((title, link, raw_date, desc))
         return records
 
-    for entry_el in root.findall(f".//{ATOM_NS}entry")[:12]:
+    for entry_el in root.findall(f".//{ATOM_NS}entry")[:60]:
         title_el = entry_el.find(f"{ATOM_NS}title")
         pub_el = entry_el.find(f"{ATOM_NS}published")
         if pub_el is None:
@@ -650,6 +701,91 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
     return records
 
 
+def infer_country_from_text(
+    feed_country: str,
+    title: str,
+    url: str,
+    summary: str,
+) -> str | None:
+    """Classify candidate strictly into US, KR, JP, or CN; return None for other regions."""
+    if feed_country in ("US", "KR", "JP", "CN"):
+        return feed_country
+    text = f"{title} {url} {summary}".lower()
+    jp_markers = (
+        "japan",
+        "boj",
+        "bank of japan",
+        "tokyo",
+        "yen",
+        "tankan",
+        "nikkei",
+        "japanese",
+        "일본",
+        "일본은행",
+        "엔화",
+        "도쿄",
+        "단칸",
+    )
+    kr_markers = (
+        "korea",
+        "korean",
+        "bok",
+        "bank of korea",
+        "seoul",
+        "won",
+        "kospi",
+        "한국",
+        "한국은행",
+        "원화",
+        "서울",
+        "금통위",
+    )
+    cn_markers = (
+        "china",
+        "chinese",
+        "pboc",
+        "beijing",
+        "yuan",
+        "renminbi",
+        "rmb",
+        "cny",
+        "nbs",
+        "ratingdog",
+        "scmp",
+        "중국",
+        "인민은행",
+        "위안화",
+        "베이징",
+    )
+    us_markers = (
+        "u.s.",
+        "us ",
+        "united states",
+        "fed",
+        "fomc",
+        "powell",
+        "bls",
+        "bea",
+        "fred",
+        "treasury",
+        "american",
+        "washington",
+        "dollar",
+        "미국",
+        "연준",
+        "달러",
+    )
+    if any(m in text for m in jp_markers):
+        return "JP"
+    if any(m in text for m in kr_markers):
+        return "KR"
+    if any(m in text for m in cn_markers):
+        return "CN"
+    if any(m in text for m in us_markers):
+        return "US"
+    return None
+
+
 def fetch_rss_candidates(
     target_country: str,
     cutoff_dt: datetime,
@@ -657,12 +793,14 @@ def fetch_rss_candidates(
 ) -> list[dict[str, str]]:
     """Fetch official macro RSS/Atom and trusted global/regional media feeds."""
     rss_feeds: list[tuple[str, str, str, bool]] = [
-        ("US", "연준 (Fed)", "https://www.federalreserve.gov/feeds/press_monetary.xml", False),
-        ("US", "미국 노동통계국 (BLS)", "https://www.bls.gov/feed/cpi.rss", False),
-        ("US", "미국 노동통계국 (BLS)", "https://www.bls.gov/feed/empsit.rss", False),
+        ("US", "연준 (Fed)", "https://www.federalreserve.gov/feeds/press_all.xml", False),
         ("US", "미국 상무부 BEA", "https://apps.bea.gov/rss/rss.xml", False),
         ("KR", "연합뉴스 경제", "https://www.yna.co.kr/rss/economy.xml", True),
         ("JP", "일본은행 (BOJ)", "https://www.boj.or.jp/en/rss/whatsnew.xml", False),
+        ("JP", "일본은행 (BOJ) 통계", "https://www.boj.or.jp/en/rss/statistics.xml", False),
+        ("JP", "NHK 경제", "https://www3.nhk.or.jp/rss/news/cat5.xml", True),
+        ("JP", "The Japan Times", "https://www.japantimes.co.jp/feed/", True),
+        ("CN", "SCMP China Economy", "https://www.scmp.com/rss/92/feed", True),
         (
             "ALL",
             "CNBC Economy",
@@ -689,7 +827,7 @@ def fetch_rss_candidates(
             continue
         added_from_feed = 0
         try:
-            resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=8)
+            resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=10)
             if not resp.ok:
                 print(f"[Feed] {agency}: HTTP {resp.status_code}", flush=True)
                 continue
@@ -702,6 +840,12 @@ def fetch_rss_candidates(
                     continue
                 if require_keyword and not looks_like_macro_headline(title):
                     continue
+                clean_desc = re.sub(r"<[^>]+>", " ", desc)[:280].strip()
+                inferred_country = infer_country_from_text(feed_country, title, link, clean_desc)
+                if inferred_country is None:
+                    continue
+                if target_country != "ALL" and inferred_country != target_country:
+                    continue
                 source_key = f"RSS:{link}"
                 if source_key in seen_sources:
                     continue
@@ -713,12 +857,12 @@ def fetch_rss_candidates(
                 candidates.append(
                     {
                         "source_key": source_key,
-                        "country": feed_country,
+                        "country": inferred_country,
                         "agency": agency,
                         "title": title,
                         "url": link,
                         "published_date": pub_iso,
-                        "summary": re.sub(r"<[^>]+>", " ", desc)[:280].strip(),
+                        "summary": clean_desc,
                     }
                 )
                 added_from_feed += 1
@@ -729,62 +873,38 @@ def fetch_rss_candidates(
     return candidates
 
 
-def select_balanced_candidates(
+def group_candidates_by_country(
     raw_candidates: list[dict[str, str]],
     target_country: str,
-    max_total: int = 24,
-) -> list[dict[str, str]]:
-    """Prevent single-country APIs from starving other countries before Gemini."""
+) -> dict[str, list[dict[str, str]]]:
+    """Deduplicate and group candidates strictly into US, KR, JP, and CN buckets."""
+    allowed_countries = ("US", "KR", "JP", "CN") if target_country == "ALL" else (target_country,)
     sorted_all = sorted(
         raw_candidates,
         key=lambda item: item.get("published_date", ""),
         reverse=True,
     )
-    if target_country != "ALL":
-        return sorted_all[:max_total]
-
-    buckets: dict[str, list[dict[str, str]]] = {
-        "US": [],
-        "KR": [],
-        "JP": [],
-        "CN": [],
-        "ALL": [],
-    }
-    for cand in sorted_all:
-        bucket_key = cand.get("country", "ALL")
-        buckets.setdefault(bucket_key, []).append(cand)
-
-    selected: list[dict[str, str]] = []
+    grouped: dict[str, list[dict[str, str]]] = {c: [] for c in allowed_countries}
     seen_keys: set[str] = set()
-    quotas = [("KR", 5), ("JP", 5), ("CN", 5), ("US", 5), ("ALL", 6)]
-    for key, quota in quotas:
-        for cand in buckets.get(key, [])[:quota]:
-            if cand["source_key"] not in seen_keys:
-                selected.append(cand)
-                seen_keys.add(cand["source_key"])
+    for cand in sorted_all:
+        c_key = cand.get("country", "")
+        s_key = cand.get("source_key", "")
+        if c_key not in grouped or not s_key or s_key in seen_keys:
+            continue
+        seen_keys.add(s_key)
+        grouped[c_key].append(cand)
 
-    if len(selected) < max_total:
-        for cand in sorted_all:
-            if cand["source_key"] not in seen_keys:
-                selected.append(cand)
-                seen_keys.add(cand["source_key"])
-            if len(selected) >= max_total:
-                break
-
-    by_country: dict[str, int] = {}
-    for cand in selected:
-        c_key = cand.get("country", "ALL")
-        by_country[c_key] = by_country.get(c_key, 0) + 1
-    print(f"[Candidates] balanced={len(selected)} by_country={by_country}", flush=True)
-    return selected[:max_total]
+    counts = {k: len(v) for k, v in grouped.items()}
+    print(f"[Candidates] 4-country buckets={counts}", flush=True)
+    return grouped
 
 
 def collect_macro_candidates(
     target_country: str,
     lookback_days: int,
     seen_sources: dict[str, Any],
-) -> list[dict[str, str]]:
-    """Collect balanced unseen macro candidates across official APIs and RSS before Gemini."""
+) -> dict[str, list[dict[str, str]]]:
+    """Collect unseen macro candidates strictly grouped into US, KR, JP, and CN."""
     cutoff_dt = datetime.now(timezone.utc) - timedelta(days=lookback_days)
     raw_candidates: list[dict[str, str]] = []
     if target_country in ("ALL", "US"):
@@ -795,7 +915,7 @@ def collect_macro_candidates(
     if target_country in ("ALL", "JP"):
         raw_candidates.extend(fetch_estat_candidates(cutoff_dt, seen_sources))
     raw_candidates.extend(fetch_rss_candidates(target_country, cutoff_dt, seen_sources))
-    return select_balanced_candidates(raw_candidates, target_country)
+    return group_candidates_by_country(raw_candidates, target_country)
 
 
 def fetch_daily_market_context(target_country: str) -> str:
@@ -878,13 +998,13 @@ def build_prompt(
         "- 일본(JP): 일본은행(BOJ), 총무성, 내각부, 경제산업성(METI), 재무성\n"
         "- 중국(CN): 국가통계국(NBS), 인민은행(PBOC — 익일물 역레포 금리 및 LPR), 해관총서(GACC), RatingDog China PMI(구 차이신 PMI)\n\n"
         "카드 압축 작성 및 출판 원칙 (Google Search 그라운딩 미사용):\n"
-        "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 US/KR/JP/CN 공식 거시지표·통화정책·물가·고용·금리 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
-        "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트는 절대 포함하지 마십시오.\n"
-        "3. 신뢰 출처 즉시 출판 원칙: 복수 매체 교차검증이 가능할 때는 함께 반영하되, 공식 기관(Fed·BLS·BEA·FRED·한국은행 ECOS·국가데이터처 KOSIS·BOJ·e-Stat·NBS·PBOC)이나 최상위 신뢰 언론사(Reuters·Bloomberg·WSJ·CNBC·FT·MarketWatch·Nikkei·연합뉴스)가 단독 보도한 중요 거시지표/금리 결정도 바로 출판하십시오.\n"
+        "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 US/KR/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
+        "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트 및 찌라시·미확인 루머·가십성 기사는 절대 포함하지 마십시오.\n"
+        "3. 전수 아카이브 및 공신력 원칙: 이 8건 이하의 소배치에 포함된 공신력 있는 기관(Fed·BLS·BEA·FRED·한국은행 ECOS·국가데이터처 KOSIS·BOJ·e-Stat·NBS·PBOC) 또는 최상위 신뢰 언론사(Reuters·Bloomberg·WSJ·CNBC·FT·MarketWatch·Nikkei·NHK·Japan Times·SCMP·연합뉴스)의 검증된 거시경제·통화정책·지표 뉴스는 임의로 생략하거나 간추려 버리지 말고 모두 빠짐없이 카드로 작성하십시오.\n"
         "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하고(약어·영문 금지), 별도 상세 페이지 없이 카드 한 장으로 핵심을 읽을 수 있게 summary는 2~3문장의 객관적 ~합니다/~입니다 체로 압축하며, takeaway에는 환율·금리·경기에 미치는 1줄 경제 시사점을 작성하십시오.\n"
-        "5. 예상치(Consensus) 및 출처 규칙: 후보 목록 내 신뢰 언론 기사(Reuters·Bloomberg·WSJ·CNBC·MarketWatch·FT·Nikkei·연합뉴스 등)에 시장 예상치(컨센서스)가 명확히 언급된 경우에만 figures를 '실제 X · 예상 Y · 이전 Z'로 작성하고 forecast_source_name(언론사명)과 forecast_source_url(기사 URL)을 반드시 함께 기록하십시오. 공식 통계만 먼저 발표되고 뉴스 예상치가 확인되지 않을 때는 수치를 추측하지 말고 '실제 X · 예상 미집계 · 이전 Z'(이전치가 없으면 '실제 X · 예상 미집계')로 바로 출판하며 forecast_source_name과 forecast_source_url은 빈 문자열 \"\"로 두십시오.\n"
+        "5. 예상치(Consensus) 및 출처 규칙: 후보 목록 내 신뢰 언론 기사(Reuters·Bloomberg·WSJ·CNBC·MarketWatch·FT·Nikkei·NHK·Japan Times·SCMP·연합뉴스 등)에 시장 예상치(컨센서스)가 명확히 언급된 경우에만 figures를 '실제 X · 예상 Y · 이전 Z'로 작성하고 forecast_source_name(언론사명)과 forecast_source_url(기사 URL)을 반드시 함께 기록하십시오. 공식 통계만 먼저 발표되고 뉴스 예상치가 확인되지 않을 때는 수치를 추측하지 말고 '실제 X · 예상 미집계 · 이전 Z'(이전치가 없으면 '실제 X · 예상 미집계')로 바로 출판하며 forecast_source_name과 forecast_source_url은 빈 문자열 \"\"로 두십시오.\n"
         "6. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
-        "7. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 4개국에서 고르게 중요 발표가 발견되면 최대 12건까지 모두 포함하십시오.\n"
+        "7. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 배치 내 유효한 모든 발표를 빠짐없이 포함하십시오.\n"
         "8. 해당 기준에 맞는 신규 발표가 없으면 items를 []로 반환하십시오.\n\n"
         f"사전 수집된 신규 후보 목록:\n{candidates_json}\n\n"
         f"당일 공식 금리·스프레드 참고 수치:\n{daily_context}\n"
@@ -958,8 +1078,10 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with 90s wall-clock cap, low thinking, and 3-tier fallback."""
+    """Call Gemini models with configurable wall-clock/HTTP timeouts and 3-tier fallback."""
     model_chain = resolve_model_chain()
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "90") or "90")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "120") or "120")
     last_error: Exception | None = None
 
     for tier_idx, model_name in enumerate(model_chain):
@@ -970,14 +1092,14 @@ def call_gemini_with_retry_and_fallback(
                 flush=True,
             )
             try:
-                with _wall_clock_timeout(90):
+                with _wall_clock_timeout(wall_timeout):
                     interaction = client.interactions.create(
                         model=model_name,
                         system_instruction=system_instruction,
                         input=prompt,
                         generation_config={
                             "thinking_level": "low",
-                            "max_output_tokens": 4096,
+                            "max_output_tokens": 8192,
                         },
                         response_format={
                             "type": "text",
@@ -985,7 +1107,7 @@ def call_gemini_with_retry_and_fallback(
                             "schema": schema,
                         },
                         store=False,
-                        timeout=60.0,
+                        timeout=http_timeout,
                     )
                 return extract_json_text(interaction)
             except Exception as exc:  # noqa: BLE001
@@ -1028,7 +1150,8 @@ def is_clean_macro_item(item: MacroBriefItem) -> bool:
     if not has_trusted_source(item.source_name, item.source_url):
         return False
     joined_text = " ".join([item.title, item.figures, item.summary, item.takeaway])
-    if any(term in joined_text for term in BANNED_CORPORATE_TERMS):
+    lowered_text = joined_text.lower()
+    if any(term in joined_text or term in lowered_text for term in BANNED_CORPORATE_TERMS + BANNED_RUMOR_TERMS):
         return False
     if any(phrase in joined_text for phrase in BANNED_SLOP_PHRASES):
         return False
@@ -1053,11 +1176,10 @@ def load_posts_index() -> dict[str, Any]:
 
 
 def request_gemini_macro_items(
-    target_country: str,
+    country_buckets: dict[str, list[dict[str, str]]],
     lookback_days: int,
-    candidates: list[dict[str, str]],
 ) -> list[MacroBriefItem]:
-    """Call Gemini without Google Search grounding using pre-collected macro candidates."""
+    """Call Gemini per country in 8-item micro-batches without Search grounding."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
@@ -1068,29 +1190,42 @@ def request_gemini_macro_items(
     system_instruction = (
         "당신은 미국·한국·일본·중국 거시경제 공식 통계와 통화정책을 압축 요약하는 중립적 리서치 에디터입니다. "
         "모든 문장은 사실에 근거한 객관적 ~합니다/~입니다 체로만 작성하고, "
-        "개별 기업 실적이나 근거 없는 가격 전망은 절대 생성하지 마십시오."
+        "개별 기업 실적이나 근거 없는 루머·가격 전망은 절대 생성하지 마십시오."
     )
-    daily_context = fetch_daily_market_context(target_country)
-    raw_json = call_gemini_with_retry_and_fallback(
-        client=client,
-        system_instruction=system_instruction,
-        prompt=build_prompt(target_country, lookback_days, candidates, daily_context),
-        schema=strip_schema_constraints(MacroBatchResponse.model_json_schema()),
-    )
-    if not raw_json:
-        return []
-    payload = json.loads(raw_json)
-    raw_items = payload.get("items", []) if isinstance(payload, dict) else []
-    if not isinstance(raw_items, list):
-        return []
-
+    schema = strip_schema_constraints(MacroBatchResponse.model_json_schema())
     validated_items: list[MacroBriefItem] = []
-    for raw_item in raw_items:
-        try:
-            validated_items.append(MacroBriefItem.model_validate(raw_item))
-        except ValidationError as exc:
-            print(f"[SKIP invalid schema item] {exc}", flush=True)
-    return validated_items[:12]
+    batch_size = 8
+
+    for country_code in ("US", "KR", "JP", "CN"):
+        country_cands = country_buckets.get(country_code, [])
+        if not country_cands:
+            continue
+        daily_context = fetch_daily_market_context(country_code)
+        total_chunks = (len(country_cands) + batch_size - 1) // batch_size
+        for chunk_idx in range(total_chunks):
+            chunk = country_cands[chunk_idx * batch_size : (chunk_idx + 1) * batch_size]
+            print(
+                f"[Batch] {country_code} chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
+                flush=True,
+            )
+            raw_json = call_gemini_with_retry_and_fallback(
+                client=client,
+                system_instruction=system_instruction,
+                prompt=build_prompt(country_code, lookback_days, chunk, daily_context),
+                schema=schema,
+            )
+            if not raw_json:
+                continue
+            payload = json.loads(raw_json)
+            raw_items = payload.get("items", []) if isinstance(payload, dict) else []
+            if not isinstance(raw_items, list):
+                continue
+            for raw_item in raw_items:
+                try:
+                    validated_items.append(MacroBriefItem.model_validate(raw_item))
+                except ValidationError as exc:
+                    print(f"[SKIP invalid schema item] {exc}", flush=True)
+    return validated_items
 
 
 def backfill_missing_forecasts(
@@ -1248,12 +1383,22 @@ def main(argv: list[str] | None = None) -> int:
         candidates_to_record: list[dict[str, str]] = []
         macro_items = fixture_macro_items()
     else:
-        raw_candidates = collect_macro_candidates(args.country, args.lookback_days, seen_sources)
-        if not raw_candidates:
+        country_buckets = collect_macro_candidates(args.country, args.lookback_days, seen_sources)
+        candidates_to_record = [
+            cand
+            for country_code in ("US", "KR", "JP", "CN")
+            for cand in country_buckets.get(country_code, [])
+        ]
+        if not candidates_to_record:
             print("No new macro candidates detected; skipping Gemini API call.")
             return 0
-        candidates_to_record = raw_candidates
-        macro_items = request_gemini_macro_items(args.country, args.lookback_days, raw_candidates)
+        macro_items = request_gemini_macro_items(country_buckets, args.lookback_days)
+
+    url_to_source_key = {
+        str(cand.get("url", "")).strip(): str(cand.get("source_key", "")).strip()
+        for cand in candidates_to_record
+        if cand.get("url") and cand.get("source_key")
+    }
 
     index_payload = load_posts_index()
     index_items: list[dict[str, Any]] = index_payload.setdefault("items", [])
@@ -1281,6 +1426,8 @@ def main(argv: list[str] | None = None) -> int:
             "source_url": item.source_url,
             "recorded_at": now_iso,
         }
+        matched_key = url_to_source_key.get(item.source_url) or f"PUBLISHED:{item.source_url}"
+        seen_sources[matched_key] = now_iso
         entry_payload: dict[str, Any] = {
             "id": item.release_id,
             "title": item.title,
@@ -1308,8 +1455,6 @@ def main(argv: list[str] | None = None) -> int:
         backfilled_count = backfill_missing_forecasts(index_items, candidates_to_record)
 
     if created_count > 0 or backfilled_count > 0:
-        for cand in candidates_to_record:
-            seen_sources[cand["source_key"]] = now_iso
         REPORTED_PATH.write_text(
             json.dumps(reported_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",

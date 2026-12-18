@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       target_month:
-        description: "수집 대상 월 (YYYY-MM, 예: 2026-11)"
+        description: "수집 대상 월 (ALL 또는 YYYY-MM, 예: 2026-11)"
         required: true
-        default: "2026-11"
+        default: "ALL"
         type: string
 
 permissions:
@@ -20,7 +20,24 @@ concurrency:
 jobs:
   backfill-macro:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        month:
+          - "2026-11"
+          - "2026-10"
+          - "2026-09"
+          - "2026-08"
+          - "2026-07"
+          - "2026-06"
+          - "2026-05"
+          - "2026-04"
+          - "2026-03"
+          - "2026-02"
+          - "2026-01"
+    if: ${{ github.event.inputs.target_month == '' || github.event.inputs.target_month == 'ALL' || github.event.inputs.target_month == matrix.month }}
     steps:
       - name: Checkout base branch
         uses: actions/checkout@v4
@@ -49,7 +66,7 @@ jobs:
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
           ESTAT_API_KEY: ${{ secrets.ESTAT_API_KEY }}
         run: |
-          python scripts/generate_macro_draft.py --country ALL --month "${{ github.event.inputs.target_month }}" --backfill-mode || true
+          python scripts/generate_macro_draft.py --country ALL --month "${{ matrix.month }}" --backfill-mode || true
 
       - name: Shard, sort, and merge any collected items to main
         env:
@@ -60,40 +77,21 @@ jobs:
           python scripts/build_index.py
 
           if [ -z "$(git status --porcelain data/ sitemap.xml)" ]; then
-            echo "해당 실행에서 신규 백필 항목이 없어 커밋을 건너뜁니다."
+            echo "해당 실행(${{ matrix.month }})에서 신규 백필 항목이 없어 커밋을 건너뜁니다."
             exit 0
           fi
 
-          BRANCH_NAME="backfill-macro/$(date -u +%Y%m%d-%H%M%S)-${GITHUB_RUN_ID}"
+          BRANCH_NAME="backfill-macro/${{ matrix.month }}-${GITHUB_RUN_ID}"
           git config user.name "sentryradar-bot"
           git config user.email "actions@users.noreply.github.com"
           git checkout -b "$BRANCH_NAME"
           git add data/ sitemap.xml
-          git commit -m "[Backfill] macro briefings for ${{ github.event.inputs.target_month }}"
+          git commit -m "[Backfill] macro briefings for ${{ matrix.month }}"
           git push -u origin "$BRANCH_NAME"
 
           PR_URL=$(gh pr create \
             --base main \
             --head "$BRANCH_NAME" \
-            --title "[Backfill] 거시경제 ${{ github.event.inputs.target_month }} 백필 업데이트" \
-            --body "2026년 월별 역순 백필(${{ github.event.inputs.target_month }}) 자동 수집 결과입니다.")
+            --title "[Backfill] 거시경제 ${{ matrix.month }} 백필 업데이트" \
+            --body "2026년 월별 역순 백필(${{ matrix.month }}) 자동 수집 결과입니다.")
           gh pr merge "$PR_URL" --merge --delete-branch
-
-      - name: Chain next previous month until 2026-01
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
-        run: |
-          CUR="${{ github.event.inputs.target_month }}"
-          NEXT=$(python -c "
-          cur = '${CUR}'.strip()
-          y, m = map(int, cur.split('-'))
-          if y == 2026 and m > 1:
-              print(f'2026-{m-1:02d}')
-          ")
-          if [ -n "$NEXT" ]; then
-            echo "Chaining backfill-2026.yml for $NEXT..."
-            gh workflow run backfill-2026.yml --repo "${{ github.repository }}" --ref main -f "target_month=$NEXT"
-          else
-            echo "2026년 11월~1월 역순 백필 체인이 모두 완료되었습니다."
-          fi

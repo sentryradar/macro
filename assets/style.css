@@ -620,12 +620,39 @@ p {
 }
 
 .archive-search-row .search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
   width: 100%;
   max-width: 100%;
 }
 
+.search-box__icon {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--ink-muted);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
 .archive-search-row .search-input {
   width: 100%;
+  padding: 0.58rem 0.9rem 0.58rem 2.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+}
+
+.archive-search-row .search-input:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 
 .badge--official {

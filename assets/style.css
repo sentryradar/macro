@@ -481,6 +481,38 @@ body.is-page-leaving main {
   mask-image: none;
 }
 
+.hero-country-svg-stage {
+  overflow: visible;
+}
+
+.hero-country-svg {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  transform-origin: center center;
+}
+
+.hero-country-svg.is-switching {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+@keyframes macroCapPulse {
+  0% {
+    r: 5px;
+    opacity: 0.85;
+  }
+  100% {
+    r: 18px;
+    opacity: 0;
+  }
+}
+
+.macro-cap-pulse {
+  animation: macroCapPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 /* Main Typography */
 main {
   padding: 2.5rem 0 3.5rem;
@@ -1471,14 +1503,14 @@ tr:last-child td {
   padding-top: 1rem;
   border-top: 1px solid var(--border);
   font-size: 0.85rem;
-  color: var(--ink-muted);
+  color: var(--ink);
   line-height: 1.65;
 }
 
 .footer-disclaimer__title {
   font-weight: 600;
   margin: 0 0 0.35rem;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
 .footer-disclaimer p {

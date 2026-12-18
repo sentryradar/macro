@@ -64,36 +64,32 @@
     </nav>  </header>
 
   <main>
-    <section class="hero-stage hero-stage--sub" aria-label="거시경제 소개 및 국가 필터">
+    <section class="hero-stage hero-stage--sub" aria-label="거시경제 소개">
       <canvas class="hero-globe-canvas" id="hero-globe" aria-hidden="true"></canvas>
       <div class="container">
-        <div class="breadcrumb">
-          <a href="https://sentryradar.github.io/">홈</a> / <span>거시경제</span>
-        </div>
         <h1>거시경제 지표 아카이브</h1>
         <p class="lead">
-          미국 · 한국 · 일본 · 중국(US · KR · JP · CN)의 공식 물가, 고용, 금리, 성장률, 무역 지표 발표를 실제치·예상치·이전치 기준으로 정리하고 환율·금리·증시 영향을 기록합니다.
+          미국 · 한국 · 일본 · 중국(US · KR · JP · CN)의 최신 물가, 고용, 금리, 성장률, 무역 발표를 실제치·예상치·이전치와 경제 시사점으로 압축 정리합니다.
         </p>
-
-        <div class="filter-bar" role="region" aria-label="거시지표 필터">
-          <div class="filter-pills" id="country-filters">
-            <button class="pill is-active" type="button" data-country="전체">전체</button>
-            <button class="pill" type="button" data-country="US">미국 (US)</button>
-            <button class="pill" type="button" data-country="KR">한국 (KR)</button>
-            <button class="pill" type="button" data-country="JP">일본 (JP)</button>
-            <button class="pill" type="button" data-country="CN">중국 (CN)</button>
-          </div>
-        </div>
       </div>
     </section>
 
     <div class="container">
-
-      <div class="archive-toolbar">
-        <p class="result-count" id="result-count"></p>
-        <input class="search-input" id="indicator-search" type="search" placeholder="CPI, 고용, 금통위, BoJ, NBS 검색…" aria-label="지표 검색" />
+      <div class="archive-toolbar" role="region" aria-label="거시지표 국가 필터">
+        <div class="filter-pills" id="country-filters">
+          <button class="pill is-active" type="button" data-country="전체">전체</button>
+          <button class="pill" type="button" data-country="US">미국 (US)</button>
+          <button class="pill" type="button" data-country="KR">한국 (KR)</button>
+          <button class="pill" type="button" data-country="JP">일본 (JP)</button>
+          <button class="pill" type="button" data-country="CN">중국 (CN)</button>
+        </div>
       </div>
+
       <div class="archive-grid" id="indicator-list"></div>
+      <nav class="pagination-bar" id="pagination-bar" aria-label="페이지 이동"></nav>
+      <div class="archive-bottom-bar">
+        <input class="search-input" id="indicator-search" type="search" placeholder="CPI, 고용, 금리, 금통위, BoJ, NBS 검색…" aria-label="지표 검색" />
+      </div>
 
       <!-- Google AdSense 슬롯 (목록 하단, 승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
       <aside class="ad-slot" aria-label="광고" data-ad-slot="archive-bottom">
@@ -123,47 +119,27 @@
   <script src="assets/theme.js"></script>
   <script src="assets/globe.js"></script>
   <script>
-    // 새 거시경제 지표 노트는 배열 맨 위에 추가하세요 (최신순).
     const COUNTRY_LABEL = {
       US: "미국 (US)",
       KR: "한국 (KR)",
       JP: "일본 (JP)",
       CN: "중국 (CN)"
     };
+    const IMPACT_META = {
+      positive: { label: "▲ 긍정", cls: "signal-badge--positive", aria: "경제 긍정 신호" },
+      negative: { label: "▼ 부정", cls: "signal-badge--negative", aria: "경제 부정 신호" },
+      neutral: { label: "● 중립", cls: "signal-badge--neutral", aria: "경제 중립 신호" }
+    };
+    const PAGE_SIZE = 10;
 
-    /* AUTO-DATA-START */
-    const INDICATORS = [
-      {
-            "title": "미국 소비자물가지수 (CPI All Urban Consumers)",
-            "url": "posts/20261211-us-fred-cpiaucsl-2026-12.html",
-            "date": "2026-12-11",
-            "country": "US",
-            "indicator": "미국 소비자물가지수",
-            "excerpt": "미국 노동부 및 FRED가 집계한 2026년 11월 기준 소비자물가지수는 337.196을 기록하여 직전월 337.476 대비 소폭 하락했습니다."
-      },
-      {
-            "title": "미국 비농업 부문 취업자수 (Non-Farm Payrolls)",
-            "url": "posts/20261204-us-fred-payems-2026-12.html",
-            "date": "2026-12-04",
-            "country": "US",
-            "indicator": "미국 비농업 고용지수",
-            "excerpt": "2026년 11월 미국 비농업 부문 취업자수는 159,209천 명을 기록하여 직전월 159,215천 명 대비 변동을 보였습니다."
-      },
-      {
-            "title": "[작성 템플릿] 미국·한국·일본·중국 거시지표 발표 해설",
-            "url": "posts/sample-indicator.html",
-            "date": "2026-12-17",
-            "country": "US",
-            "indicator": "CPI · 물가",
-            "excerpt": "실제치·예상치·이전치 카드, 핵심 해석, 환율·금리·증시 영향 분석, 공식 출처 인용을 포함한 기본 작성 템플릿입니다."
-      }
-    ];
-    /* AUTO-DATA-END */
-
+    let allIndicators = [];
     let activeCountry = "전체";
+    let currentPage = 1;
+    let loadError = false;
+
     const listEl = document.getElementById("indicator-list");
+    const paginationEl = document.getElementById("pagination-bar");
     const searchEl = document.getElementById("indicator-search");
-    const countEl = document.getElementById("result-count");
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, function (c) {
@@ -171,35 +147,133 @@
       });
     }
 
-    function renderIndicators() {
-      const query = searchEl.value.trim().toLowerCase();
-      const filtered = INDICATORS.filter(function (item) {
-        const matchCountry = activeCountry === "전체" || item.country === activeCountry;
-        const haystack = (item.title + " " + item.country + " " + (COUNTRY_LABEL[item.country] || "") + " " + item.indicator + " " + item.excerpt).toLowerCase();
-        return matchCountry && (!query || haystack.includes(query));
-      });
+    function buildPageNumbers(current, total) {
+      if (total <= 7) {
+        return Array.from({ length: total }, function (_, idx) { return idx + 1; });
+      }
+      const pages = [1];
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      if (start > 2) pages.push("...");
+      for (let p = start; p <= end; p++) pages.push(p);
+      if (end < total - 1) pages.push("...");
+      pages.push(total);
+      return pages;
+    }
 
-      countEl.textContent = "총 " + filtered.length + "건";
-
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="empty-state">조건에 맞는 지표 브리핑이 없습니다.</div>';
+    function renderPagination(totalItems) {
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (!totalItems) {
+        paginationEl.innerHTML = "";
         return;
       }
 
-      listEl.innerHTML = filtered.map(function (item) {
+      const buttons = [];
+      buttons.push(
+        '<button class="page-btn" type="button" data-page="' + (currentPage - 1) + '"' +
+        (currentPage <= 1 ? " disabled" : "") + ">이전</button>"
+      );
+      buildPageNumbers(currentPage, totalPages).forEach(function (entry) {
+        if (entry === "...") {
+          buttons.push('<span class="page-ellipsis" aria-hidden="true">…</span>');
+        } else {
+          const isActive = entry === currentPage;
+          buttons.push(
+            '<button class="page-btn' + (isActive ? " is-active" : "") + '" type="button" data-page="' + entry + '"' +
+            (isActive ? ' aria-current="page"' : "") + ">" + entry + "</button>"
+          );
+        }
+      });
+      buttons.push(
+        '<button class="page-btn" type="button" data-page="' + (currentPage + 1) + '"' +
+        (currentPage >= totalPages ? " disabled" : "") + ">다음</button>"
+      );
+      paginationEl.innerHTML = buttons.join("");
+    }
+
+    function renderIndicators() {
+      if (loadError) {
+        listEl.innerHTML = '<div class="empty-state">지표 데이터를 불러오지 못했습니다.</div>';
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const query = searchEl.value.trim().toLowerCase();
+      const filtered = allIndicators.filter(function (item) {
+        const matchCountry = activeCountry === "전체" || item.country === activeCountry;
+        const haystack = [
+          item.title,
+          item.country,
+          COUNTRY_LABEL[item.country] || "",
+          item.indicator,
+          item.figures || "",
+          item.summary || item.excerpt || "",
+          item.takeaway || "",
+          item.source_name || ""
+        ].join(" ").toLowerCase();
+        return matchCountry && (!query || haystack.includes(query));
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty-state">조건에 맞는 지표 브리핑이 없습니다.</div>';
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+      listEl.innerHTML = pageItems.map(function (item) {
+        const impactInfo = IMPACT_META[item.impact] || IMPACT_META.neutral;
+        const sourceUrl = item.source_url || item.url || "#";
+        const figuresHtml = item.figures
+          ? '<p class="macro-figures">' + escapeHtml(item.figures) + "</p>"
+          : "";
+        const summaryText = item.summary || item.excerpt || "";
+        const takeawayHtml = item.takeaway
+          ? '<div class="takeaway-box"><strong>시사점:</strong> ' + escapeHtml(item.takeaway) + "</div>"
+          : "";
+        const sourceHtml = sourceUrl !== "#"
+          ? '<a class="source-link" href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">원문 출처: ' + escapeHtml(item.source_name || "공식 발표") + " &#8599;</a>"
+          : "";
+        const titleHtml = sourceUrl !== "#"
+          ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.title) + "</a>"
+          : escapeHtml(item.title);
+
         return (
           '<article class="entry-card">' +
             '<div class="entry-top">' +
-              '<span class="badge badge--macro">' + escapeHtml(COUNTRY_LABEL[item.country] || item.country) + '</span>' +
-              '<span class="badge badge--neutral">' + escapeHtml(item.indicator) + '</span>' +
-              '<span class="entry-date">' + escapeHtml(item.date) + '</span>' +
-            '</div>' +
-            '<h2 class="entry-title"><a href="' + escapeHtml(item.url) + '">' + escapeHtml(item.title) + '</a></h2>' +
-            '<p class="entry-excerpt">' + escapeHtml(item.excerpt) + '</p>' +
-          '</article>'
+              '<span class="badge badge--macro">' + escapeHtml(COUNTRY_LABEL[item.country] || item.country) + "</span>" +
+              '<span class="badge badge--neutral">' + escapeHtml(item.indicator || "") + "</span>" +
+              '<span class="entry-date">' + escapeHtml(item.date || "") + "</span>" +
+            "</div>" +
+            '<div class="entry-title-row">' +
+              '<h2 class="entry-title">' + titleHtml + "</h2>" +
+              '<span class="signal-badge ' + impactInfo.cls + '" aria-label="' + impactInfo.aria + '">' + impactInfo.label + "</span>" +
+            "</div>" +
+            figuresHtml +
+            '<p class="entry-excerpt">' + escapeHtml(summaryText) + "</p>" +
+            takeawayHtml +
+            (sourceHtml ? '<div class="card-meta-links">' + sourceHtml + "</div>" : "") +
+          "</article>"
         );
       }).join("");
+
+      renderPagination(filtered.length);
     }
+
+    paginationEl.addEventListener("click", function (event) {
+      const btn = event.target.closest("button[data-page]");
+      if (!btn || btn.disabled) return;
+      const nextPage = Number(btn.getAttribute("data-page"));
+      if (!Number.isFinite(nextPage) || nextPage === currentPage) return;
+      currentPage = nextPage;
+      renderIndicators();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
 
     document.querySelectorAll("#country-filters .pill").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -208,6 +282,7 @@
         });
         btn.classList.add("is-active");
         activeCountry = btn.getAttribute("data-country");
+        currentPage = 1;
         if (window.SentryRadarGlobe) {
           window.SentryRadarGlobe.focusCountry(activeCountry === "전체" ? null : activeCountry);
         }
@@ -215,8 +290,28 @@
       });
     });
 
-    searchEl.addEventListener("input", renderIndicators);
-    renderIndicators();
+    searchEl.addEventListener("input", function () {
+      currentPage = 1;
+      renderIndicators();
+    });
+
+    fetch("data/posts_index.json")
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+      })
+      .then(function (payload) {
+        const items = Array.isArray(payload.items) ? payload.items.slice() : [];
+        items.sort(function (a, b) {
+          return String(b.date || "").localeCompare(String(a.date || ""));
+        });
+        allIndicators = items;
+        renderIndicators();
+      })
+      .catch(function () {
+        loadError = true;
+        renderIndicators();
+      });
   </script>
 </body>
 </html>

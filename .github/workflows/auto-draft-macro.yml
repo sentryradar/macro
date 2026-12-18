@@ -46,7 +46,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Check official feeds and generate macro drafts
+      - name: Check official feeds and generate macro cards
         env:
           PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -62,12 +62,12 @@ jobs:
           LOOKBACK="${{ github.event.inputs.lookback_days || '3' }}"
           python scripts/generate_macro_draft.py --country "$COUNTRY" --lookback-days "$LOOKBACK"
 
-      - name: Rebuild index and create Pull Request only when drafts were created
+      - name: Sort index and create Pull Request only when new items were added
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
-          if [ -z "$(git status --porcelain posts/)" ]; then
-            echo "신규 거시지표 초안이 없어 PR을 생성하지 않고 종료합니다."
+          if [ -z "$(git status --porcelain data/posts_index.json)" ]; then
+            echo "신규 거시지표 카드가 없어 PR을 생성하지 않고 종료합니다."
             exit 0
           fi
 
@@ -77,12 +77,12 @@ jobs:
           git config user.name "sentryradar-bot"
           git config user.email "actions@users.noreply.github.com"
           git checkout -b "$BRANCH_NAME"
-          git add data/ posts/ index.html sitemap.xml
-          git commit -m "[Add] auto-drafted macro indicator briefings"
+          git add data/ sitemap.xml
+          git commit -m "[Add] auto-drafted macro indicator cards"
           git push -u origin "$BRANCH_NAME"
 
           gh pr create \
             --base main \
             --head "$BRANCH_NAME" \
             --title "[Auto-Draft] 거시경제 지표 브리핑 업데이트 ($(date -u +%Y-%m-%d))" \
-            --body "GitHub Actions가 US/KR/JP/CN 공식 API·RSS에서 신규 거시지표 발표를 확인해 생성한 초안 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."
+            --body "GitHub Actions가 US/KR/JP/CN 공식 API·RSS에서 신규 거시지표 발표를 확인해 생성한 카드 브리핑 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."

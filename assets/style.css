@@ -1147,6 +1147,24 @@ p {
   color: var(--ink);
 }
 
+.page-btn--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--ink);
+}
+
+.page-btn--icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .page-btn.is-active {
   background: var(--ink);
   color: var(--bg);
@@ -1447,7 +1465,7 @@ tr:last-child td {
   margin-top: 1.15rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
-  font-size: 0.81rem;
+  font-size: 0.85rem;
   color: var(--ink-muted);
   line-height: 1.65;
 }

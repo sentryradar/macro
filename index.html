@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="assets/style.css?v=20261218i" />
+  <link rel="stylesheet" href="assets/style.css?v=20261218j" />
   <script>
     (function(){
       try {
@@ -166,19 +166,10 @@
       });
     }
 
-    function buildPageNumbers(current, total) {
-      if (total <= 7) {
-        return Array.from({ length: total }, function (_, idx) { return idx + 1; });
-      }
-      const pages = [1];
-      const start = Math.max(2, current - 1);
-      const end = Math.min(total - 1, current + 1);
-      if (start > 2) pages.push("...");
-      for (let p = start; p <= end; p++) pages.push(p);
-      if (end < total - 1) pages.push("...");
-      pages.push(total);
-      return pages;
-    }
+    const SVG_FIRST_BLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>';
+    const SVG_PREV_PAGE = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+    const SVG_NEXT_PAGE = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+    const SVG_NEXT_BLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 17 11 12 6 7"></polyline><polyline points="13 17 18 12 13 7"></polyline></svg>';
 
     function renderPagination(totalItems) {
       const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
@@ -188,25 +179,35 @@
         return;
       }
 
+      const BLOCK_SIZE = 10;
+      const blockStart = Math.floor((currentPage - 1) / BLOCK_SIZE) * BLOCK_SIZE + 1;
+      const blockEnd = Math.min(totalPages, blockStart + BLOCK_SIZE - 1);
+      const prevBlockPage = Math.max(1, blockStart - BLOCK_SIZE);
+      const nextBlockPage = Math.min(totalPages, blockStart + BLOCK_SIZE);
+
       const buttons = [];
       buttons.push(
-        '<button class="page-btn" type="button" data-page="' + (currentPage - 1) + '"' +
-        (currentPage <= 1 ? " disabled" : "") + ">이전</button>"
+        '<button class="page-btn page-btn--icon" type="button" data-page="' + prevBlockPage + '" aria-label="이전 10페이지" title="이전 10페이지"' +
+        (blockStart <= 1 ? " disabled" : "") + ">" + SVG_FIRST_BLOCK + "</button>"
       );
-      buildPageNumbers(currentPage, totalPages).forEach(function (entry) {
-        if (entry === "...") {
-          buttons.push('<span class="page-ellipsis" aria-hidden="true">…</span>');
-        } else {
-          const isActive = entry === currentPage;
-          buttons.push(
-            '<button class="page-btn' + (isActive ? " is-active" : "") + '" type="button" data-page="' + entry + '"' +
-            (isActive ? ' aria-current="page"' : "") + ">" + entry + "</button>"
-          );
-        }
-      });
       buttons.push(
-        '<button class="page-btn" type="button" data-page="' + (currentPage + 1) + '"' +
-        (currentPage >= totalPages ? " disabled" : "") + ">다음</button>"
+        '<button class="page-btn page-btn--icon" type="button" data-page="' + Math.max(1, currentPage - 1) + '" aria-label="이전 페이지" title="이전 페이지"' +
+        (currentPage <= 1 ? " disabled" : "") + ">" + SVG_PREV_PAGE + "</button>"
+      );
+      for (let p = blockStart; p <= blockEnd; p++) {
+        const isActive = p === currentPage;
+        buttons.push(
+          '<button class="page-btn' + (isActive ? " is-active" : "") + '" type="button" data-page="' + p + '"' +
+          (isActive ? ' aria-current="page"' : "") + ">" + p + "</button>"
+        );
+      }
+      buttons.push(
+        '<button class="page-btn page-btn--icon" type="button" data-page="' + Math.min(totalPages, currentPage + 1) + '" aria-label="다음 페이지" title="다음 페이지"' +
+        (currentPage >= totalPages ? " disabled" : "") + ">" + SVG_NEXT_PAGE + "</button>"
+      );
+      buttons.push(
+        '<button class="page-btn page-btn--icon" type="button" data-page="' + nextBlockPage + '" aria-label="다음 10페이지" title="다음 10페이지"' +
+        (blockEnd >= totalPages ? " disabled" : "") + ">" + SVG_NEXT_BLOCK + "</button>"
       );
       paginationEl.innerHTML = buttons.join("");
     }

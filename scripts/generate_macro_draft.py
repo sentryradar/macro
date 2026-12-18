@@ -1235,6 +1235,26 @@ def has_valid_actual_figure(figures: str) -> bool:
     return actual_val not in ("", "-", "—", "–", "미집계", "N/A", "n/a", "없음", "미정")
 
 
+def verify_live_source_url(url: str) -> bool:
+    """Verify source_url is not a 404/410 or generic index/changelog redirect."""
+    try:
+        resp = requests.get(
+            url,
+            headers=HTTP_HEADERS,
+            timeout=6,
+            allow_redirects=True,
+            stream=True,
+        )
+        if resp.status_code in (404, 410):
+            return False
+        final_path = urlparse(resp.url).path.rstrip("/").lower()
+        if final_path in ("", "/changelog", "/news", "/blog", "/articles", "/press"):
+            return False
+        return True
+    except requests.RequestException:
+        return True
+
+
 def is_clean_macro_item(item: MacroBriefItem) -> bool:
     """Apply inclusion, single-trusted-source, actual-figure, anti-preview, and anti-slop checks."""
     if not item.is_macro_indicator:
@@ -1250,6 +1270,9 @@ def is_clean_macro_item(item: MacroBriefItem) -> bool:
     if any(term in joined_text or term in lowered_text for term in BANNED_CORPORATE_TERMS + BANNED_RUMOR_TERMS):
         return False
     if any(phrase in joined_text for phrase in BANNED_SLOP_PHRASES):
+        return False
+    if not verify_live_source_url(item.source_url):
+        print(f"[SKIP dead/generic URL] {item.source_url}", flush=True)
         return False
     return True
 

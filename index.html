@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="assets/style.css?v=20261218" />
+  <link rel="stylesheet" href="assets/style.css?v=20261218g" />
   <script>
     (function(){
       try {
@@ -29,38 +29,29 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="container header-top">
       <a class="brand" href="https://sentryradar.github.io/">
         <img class="brand-mark" src="assets/favicon.svg" alt="" width="30" height="30" />
         <span>SENTRYRADAR</span>
       </a>
-      <div class="nav-group">
-        <nav aria-label="주요 메뉴">
-          <ul class="nav-links">
-            <li><a href="https://sentryradar.github.io/">홈</a></li>
-            <li><a href="index.html" aria-current="page">거시경제</a></li>
-            <li><a href="https://sentryradar.github.io/ai-news/">AI 산업</a></li>
-            <li><a href="https://sentryradar.github.io/about.html">운영 원칙</a></li>
-          </ul>
-        </nav>
-        <button class="theme-switch" type="button" role="switch" aria-checked="false" data-theme-toggle aria-label="화면 테마 전환" title="다크 모드로 전환">
-          <span class="theme-switch__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
-          </span>
-          <span class="theme-switch__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-          </span>
-          <span class="theme-switch__thumb" aria-hidden="true"></span>
-        </button>
-        <button class="mobile-menu-btn" type="button" data-mobile-menu-toggle aria-expanded="false" aria-label="메뉴 열기">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
-        </button>      </div>
+      <button class="theme-switch" type="button" role="switch" aria-checked="false" data-theme-toggle aria-label="화면 테마 전환" title="다크 모드로 전환">
+        <span class="theme-switch__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
+        </span>
+        <span class="theme-switch__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </span>
+        <span class="theme-switch__thumb" aria-hidden="true"></span>
+      </button>
     </div>
-    <nav class="mobile-drawer" data-mobile-drawer aria-label="모바일 메뉴">
-      <a href="index.html" aria-current="page">거시경제</a>
-      <a href="https://sentryradar.github.io/ai-news/">AI 산업</a>
-      <a href="https://sentryradar.github.io/about.html">운영 원칙</a>
-    </nav>  </header>
+    <nav class="header-subnav" aria-label="주요 메뉴">
+      <div class="container header-subnav-inner">
+        <a class="subnav-link" href="index.html" aria-current="page">거시경제</a>
+        <span class="subnav-sep" aria-hidden="true">|</span>
+        <a class="subnav-link" href="https://sentryradar.github.io/ai-news/">AI 산업</a>
+      </div>
+    </nav>
+  </header>
 
   <main>
     <section class="hero-stage hero-stage--sub" aria-label="거시경제 소개">

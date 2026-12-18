@@ -18,26 +18,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      months: ${{ steps.set-months.outputs.months }}
+    steps:
+      - name: Compute target month list
+        id: set-months
+        run: |
+          TARGET="${{ github.event.inputs.target_month || 'ALL' }}"
+          if [ -z "$TARGET" ] || [ "$TARGET" = "ALL" ]; then
+            echo 'months=["2026-11","2026-10","2026-09","2026-08","2026-07","2026-06","2026-05","2026-04","2026-03","2026-02","2026-01"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "months=[\"${TARGET}\"]" >> "$GITHUB_OUTPUT"
+          fi
+
   backfill-macro:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        month:
-          - "2026-11"
-          - "2026-10"
-          - "2026-09"
-          - "2026-08"
-          - "2026-07"
-          - "2026-06"
-          - "2026-05"
-          - "2026-04"
-          - "2026-03"
-          - "2026-02"
-          - "2026-01"
-    if: ${{ github.event.inputs.target_month == '' || github.event.inputs.target_month == 'ALL' || github.event.inputs.target_month == matrix.month }}
+        month: ${{ fromJson(needs.prepare.outputs.months) }}
     steps:
       - name: Checkout base branch
         uses: actions/checkout@v4

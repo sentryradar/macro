@@ -387,9 +387,10 @@
 
     let boxSize, cx, cy;
     if (isStacked) {
-      const textBottom = textRect ? (textRect.bottom - stageRect.top) + 18 : height * 0.44;
-      const availH = Math.max(170, height - textBottom - 8);
-      boxSize = Math.min(width * 0.80, availH * 0.96, 270);
+      const gap = 18;
+      const textBottom = textRect ? (textRect.bottom - stageRect.top) + gap : height * 0.42;
+      const availH = Math.max(140, height - textBottom - gap);
+      boxSize = Math.min(width * 0.80, availH * 0.94, 260);
       cx = width * 0.50;
       cy = textBottom + availH * 0.50;
     } else {

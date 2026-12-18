@@ -228,21 +228,6 @@
       "original_title": "China's economy shows continued weakness in November as key economic indicators disappoint"
     },
     {
-      "id": "JP-BOJ-TANKAN-2026-12",
-      "title": "일본은행 12월 단칸(단기경제관측조사) 요약",
-      "date": "2026-12-13",
-      "country": "JP",
-      "indicator": "심리",
-      "impact": "neutral",
-      "figures": "실제 — · 예상 — · 이전 —",
-      "summary": "일본은행이 12월 단칸(Tankan) 조사 결과를 발표합니다. 기업 체감 경기와 향후 설비투자 계획을 종합적으로 반영합니다.",
-      "takeaway": "일본 기업들의 경제 심리와 투자 동향을 파악하여 향후 통화정책 방향을 가늠합니다.",
-      "source_name": "일본은행 (BOJ)",
-      "source_url": "http://www.boj.or.jp/en/statistics/tk/tankan12a.htm",
-      "source_type": "공식",
-      "original_title": ""
-    },
-    {
       "id": "US-FRED-CPIAUCSL-2026-12",
       "title": "미국 소비자물가지수 (CPI All Urban Consumers)",
       "date": "2026-12-11",
@@ -254,21 +239,6 @@
       "takeaway": "물가 상승 압력의 완만한 둔화는 연준의 통화정책 긴축 부담을 덜어주는 우호적 신호로 해석됩니다.",
       "source_name": "FRED / BLS",
       "source_url": "https://fred.stlouisfed.org/series/CPIAUCSL",
-      "source_type": "공식",
-      "original_title": ""
-    },
-    {
-      "id": "JP-BOJ-MONETARY-2026-12",
-      "title": "일본은행 반기 통화 및 금융조절 보고서 요약",
-      "date": "2026-12-11",
-      "country": "JP",
-      "indicator": "금리",
-      "impact": "neutral",
-      "figures": "실제 — · 예상 — · 이전 —",
-      "summary": "일본은행이 통화 및 통화조절에 관한 반기 보고서 요약본을 공개합니다. 지난 반기 동안의 통화정책 운용 성과와 경제 상황 평가를 담고 있습니다.",
-      "takeaway": "일본의 통화정책 기조와 금융시장 안정 조치에 대한 정책적 시각을 제공합니다.",
-      "source_name": "일본은행 (BOJ)",
-      "source_url": "http://www.boj.or.jp/en/mopo/diet/d_report/hanki26b.htm",
       "source_type": "공식",
       "original_title": ""
     },
@@ -286,21 +256,6 @@
       "source_url": "https://www.cnbc.com/2026/12/10/november-retail-sales-holiday-spending.html",
       "source_type": "뉴스",
       "original_title": "Retail sales growth hits 18-month low, but holiday spending is on, CNBC/NRF monitor shows"
-    },
-    {
-      "id": "JP-BOJ-CGPI-2026-12-09",
-      "title": "일본 11월 기업물가지수(CGPI)",
-      "date": "2026-12-09",
-      "country": "JP",
-      "indicator": "물가",
-      "impact": "neutral",
-      "figures": "실제 — · 예상 — · 이전 —",
-      "summary": "일본은행이 2026년 11월 기업물가지수(CGPI)를 발표합니다. 본 지표는 기업 간 거래되는 상품의 가격 변동을 측정하여 향후 소비자물가의 선행 지표로 활용됩니다. 기업물가의 안정 여부를 통해 국내외 공급망 압력을 평가합니다.",
-      "takeaway": "기업물가 동향은 향후 소비자물가 압력과 통화정책 방향에 영향을 미칩니다.",
-      "source_name": "일본은행 (BOJ)",
-      "source_url": "http://www.boj.or.jp/en/statistics/pi/cgpi_release/cgpi2611.pdf",
-      "source_type": "공식",
-      "original_title": ""
     },
     {
       "id": "US-FRED-PCE-2026-12",
@@ -344,21 +299,6 @@
       "takeaway": "무역 적자 확대는 순수출의 경제 성장 기여도를 낮추는 요인으로 작용합니다.",
       "source_name": "미국 상무부 BEA",
       "source_url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026",
-      "source_type": "공식",
-      "original_title": ""
-    },
-    {
-      "id": "JP-BOJ-MS-2026-12-08",
-      "title": "일본 11월 통화량(머니스톡) 통계",
-      "date": "2026-12-08",
-      "country": "JP",
-      "indicator": "금리",
-      "impact": "neutral",
-      "figures": "실제 — · 예상 — · 이전 —",
-      "summary": "일본은행이 2026년 11월 통화표지(Money Stock) 통계를 발표합니다. 시중에 유통되는 통화량의 규모와 증가율을 나타냅니다. 통화 스톡의 변화를 통해 실물 경제의 유동성 흐름을 파악합니다.",
-      "takeaway": "통화량 증감은 장기적인 인플레이션 압력과 금융시장 유동성 여건을 시사합니다.",
-      "source_name": "일본은행 (BOJ)",
-      "source_url": "http://www.boj.or.jp/en/statistics/money/ms/ms2611.pdf",
       "source_type": "공식",
       "original_title": ""
     },

@@ -25,8 +25,19 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 REPORTED_PATH = ROOT_DIR / "data" / "reported_macro.json"
 INDEX_DATA_PATH = ROOT_DIR / "data" / "posts_index.json"
 
+DEFAULT_TRIAGE_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+DEFAULT_DRAFT_MODEL_CHAIN: tuple[str, ...] = (
+    "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-3.8-flash",
+)
+TRIAGE_CHUNK_SIZE = 80
+DRAFT_MEGA_BATCH_SIZE = 35
+MIN_CALL_INTERVAL_SECONDS = 13.0
 MAX_RUN_SECONDS = 780
+
+_LAST_MODEL_CALL_AT: dict[str, float] = {}
 
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 HTTP_HEADERS = {
@@ -398,10 +409,148 @@ class MacroBriefItem(BaseModel):
         return cleaned if host else ""
 
 
-class MacroBatchResponse(BaseModel):
-    """Top-level JSON container returned by Gemini."""
+MACRO_TIER1_OFFICIAL_MARKERS: tuple[str, ...] = (
+    "fed",
+    "fomc",
+    "bls",
+    "bea",
+    "fred",
+    "ecos",
+    "bok",
+    "한국은행",
+    "kosis",
+    "국가데이터처",
+    "boj",
+    "일본은행",
+    "e-stat",
+    "nbs",
+    "pboc",
+    "관세청",
+    "meti",
+    "총무성",
+    "내각부",
+    "재무성",
+    "ecb",
+    "eurostat",
+    "stats.gov.cn",
+    "pbc.gov.cn",
+)
 
-    items: list[MacroBriefItem] = Field(default_factory=list, max_length=12)
+MACRO_TIER2_WIRE_MARKERS: tuple[str, ...] = (
+    "reuters",
+    "bloomberg",
+    "wsj",
+    "wall street journal",
+    "financial times",
+    "ft.com",
+    "ftchinese",
+    "ft中文网",
+    "ap news",
+    "associated press",
+    "nikkei",
+    "닛케이",
+    "yonhap",
+    "연합뉴스",
+    "yna.co.kr",
+    "nhk",
+)
+
+MACRO_TIER3_MEDIA_MARKERS: tuple[str, ...] = (
+    "cnbc",
+    "marketwatch",
+    "japan times",
+    "japantimes",
+    "scmp",
+    "south china morning post",
+    "euronews",
+    "caixin",
+    "财新",
+    "tagesschau",
+    "le monde",
+    "lemonde",
+)
+
+
+def classify_macro_source_tier(cand: dict[str, str]) -> str | None:
+    """Classify macro candidate into tier1_official, tier2_wire, tier3_media, or None (< tier3)."""
+    source_key = str(cand.get("source_key", ""))
+    if not source_key.startswith("RSS:"):
+        return "tier1_official"
+    agency = str(cand.get("agency", ""))
+    url = str(cand.get("url", ""))
+    host = urlparse(url).netloc.lower()
+    hint = f"{agency} {host}".lower()
+    if any(m in hint for m in MACRO_TIER1_OFFICIAL_MARKERS):
+        return "tier1_official"
+    if any(m in hint for m in MACRO_TIER2_WIRE_MARKERS):
+        return "tier2_wire"
+    if any(m in hint for m in MACRO_TIER3_MEDIA_MARKERS):
+        return "tier3_media"
+    if host == "news.google.com" or host.endswith(".news.google.com"):
+        title_hint = str(cand.get("title", "")).lower()
+        if any(m in title_hint for m in MACRO_TIER1_OFFICIAL_MARKERS):
+            return "tier1_official"
+        if any(m in title_hint for m in MACRO_TIER2_WIRE_MARKERS):
+            return "tier2_wire"
+        if any(m in title_hint for m in MACRO_TIER3_MEDIA_MARKERS):
+            return "tier3_media"
+    return None
+
+
+def enforce_formal_korean_style(text: str) -> str:
+    """Normalize plain-form Korean sentence endings into consistent '~습니다/~입니다' style."""
+    cleaned = str(text or "").strip()
+    if not cleaned:
+        return cleaned
+
+    # 1. Convert any Korean past-tense '~ㅆ다.' (jongseong index 20 == ㅆ) into '~ㅆ습니다.'
+    def _replace_past_ss(match: re.Match[str]) -> str:
+        syl = match.group(1)
+        punct = match.group(2)
+        code = ord(syl)
+        if 0xAC00 <= code <= 0xD7A3 and (code - 0xAC00) % 28 == 20:
+            return f"{syl}습니다{punct}"
+        return match.group(0)
+
+    cleaned = re.sub(r"([가-힣])다([.?!])", _replace_past_ss, cleaned)
+
+    replacements: tuple[tuple[str, str], ...] = (
+        (r"([가-힣])하고 있다([.?!])", r"\1하고 있습니다\2"),
+        (r"([가-힣])되고 있다([.?!])", r"\1되고 있습니다\2"),
+        (r"([가-힣])고 있다([.?!])", r"\1고 있습니다\2"),
+        (r"수 있다([.?!])", r"수 있습니다\1"),
+        (r"수 없다([.?!])", r"수 없습니다\1"),
+        (r"([가-힣])된다([.?!])", r"\1됩니다\2"),
+        (r"([가-힣])한다([.?!])", r"\1합니다\2"),
+        (r"([가-힣])인다([.?!])", r"\1입니다\2"),
+        (r"([가-힣])보인다([.?!])", r"\1보입니다\2"),
+        (r"([가-힣])나타난다([.?!])", r"\1나타납니다\2"),
+        (r"([가-힣])커진다([.?!])", r"\1커집니다\2"),
+        (r"([가-힣])높아진다([.?!])", r"\1높아집니다\2"),
+        (r"([가-힣])낮아진다([.?!])", r"\1낮아집니다\2"),
+        (r"([가-힣])있다([.?!])", r"\1있습니다\2"),
+        (r"([가-힣])없다([.?!])", r"\1없습니다\2"),
+        (r"([가-힣])이다([.?!])", r"\1입니다\2"),
+    )
+    for pattern, repl in replacements:
+        cleaned = re.sub(pattern, repl, cleaned)
+    return cleaned
+
+
+class TriageSelectionResponse(BaseModel):
+    """Strict minimal JSON schema returned by Stage 1 Flash-Lite triage."""
+
+    selected_indices: list[int] = Field(default_factory=list)
+
+
+class QuotaExhaustedError(RuntimeError):
+    """Raised when every configured Gemini model in the chain hit rate/quota limits."""
+
+
+class MacroBatchResponse(BaseModel):
+    """Top-level JSON container returned by Stage 2 Gemini drafting."""
+
+    items: list[MacroBriefItem] = Field(default_factory=list, max_length=40)
 
 
 class ForecastUpdateItem(BaseModel):
@@ -442,10 +591,22 @@ def strip_schema_constraints(node: Any) -> Any:
     return node
 
 
+def resolve_triage_model() -> str:
+    """Resolve Stage 1 triage model (default: gemini-3.5-flash-lite)."""
+    return os.getenv("GEMINI_TRIAGE_MODEL", DEFAULT_TRIAGE_MODEL).strip() or DEFAULT_TRIAGE_MODEL
+
+
 def resolve_model_chain() -> list[str]:
-    """Use only the primary Hydrogen model without downgrading quality."""
-    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-    return [model_name]
+    """Resolve ordered Stage 2 fallback model chain from GEMINI_MODEL_CHAIN or GEMINI_MODEL."""
+    chain_env = os.getenv("GEMINI_MODEL_CHAIN", "").strip()
+    if chain_env:
+        models = [m.strip() for m in chain_env.split(",") if m.strip()]
+        if models:
+            return models
+    single_env = os.getenv("GEMINI_MODEL", "").strip()
+    if single_env:
+        return [single_env]
+    return list(DEFAULT_DRAFT_MODEL_CHAIN)
 
 
 def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
@@ -1138,15 +1299,54 @@ def fetch_daily_market_context(target_country: str) -> str:
     return "\n".join(lines) if lines else "없음"
 
 
+def build_triage_prompt(candidates: list[dict[str, str]]) -> str:
+    """Build ultra-compact Stage 1 triage prompt for Gemini 3.5 Flash Lite (RSS news only)."""
+    compact_candidates = [
+        {
+            "idx": idx,
+            "country": item.get("country", ""),
+            "date": item.get("published_date", ""),
+            "source": item.get("agency", ""),
+            "source_tier": item.get("source_tier", "tier3_media"),
+            "title": item.get("title", ""),
+            "snippet": str(item.get("summary", ""))[:200],
+        }
+        for idx, item in enumerate(candidates)
+    ]
+    candidates_json = json.dumps(compact_candidates, ensure_ascii=False, indent=2)
+    return (
+        '아래 KR/US/EU/JP/CN 거시경제 RSS 신규 후보 목록에서 카드 브리핑으로 작성할 가치가 있는 후보의 idx만 선별하여 '
+        '{"selected_indices": [...]} 형식으로 반환하십시오.\n\n'
+        "[1. 포함 기준 (Include)]\n"
+        "- 대상 국가: 한국(KR), 미국(US), 유럽(EU), 일본(JP), 중국(CN)\n"
+        "- 주제: 이미 발표·확정된 공식 거시지표 결과(물가 CPI/PPI/PCE, 고용·실업률, GDP·성장, PMI, 무역·수출입, 소비·소매판매, 산업생산, 주택·부동산), "
+        "중앙은행(Fed/FOMC, 한국은행, BOJ, ECB, PBOC) 통화정책 결정·의사록·공식 발언, 주요 관세·재정·환율 정책 발표\n"
+        "- 단독 보도나 단일 매체 기사라도 확정된 공식 거시지표·정책 발표라면 반드시 선택하십시오. 화제성(중복 보도 수)은 선택 기준이 아닙니다.\n\n"
+        "[2. 제외 기준 (Exclude)]\n"
+        '- 발표 전 예고·전망 기사 ("발표를 앞두고", "발표 예정", "ahead of", "preview", "what to expect", "eyes on" 등)\n'
+        "- 개별 기업 실적, 영업이익, 매출, 목표주가, 투자의견, 종목 리포트\n"
+        "- 미확인 루머, 가십, 근거 없는 시장 전망 칼럼, 단순 시황 스케치\n\n"
+        "[3. 동일 사건 중복 제거 및 출처 신뢰도 우선순위]\n"
+        "- 여러 후보가 동일한 지표 발표 또는 정책 결정을 다루는 경우, 반드시 가장 권위 있는 출처 딱 1건만 선택하십시오.\n"
+        "- 출처 신뢰도 우선순위: tier1_official(중앙은행·통계청 공식 발표) > tier2_wire(Reuters·Bloomberg·WSJ·FT·연합뉴스·Nikkei·NHK 등 1차 통신사/경제지) > tier3_media(CNBC·MarketWatch·SCMP·Le Monde·Tagesschau 등 경제/지역 주요지)\n"
+        "- tier3_media 미만의 출처(비공식 블로그·커뮤니티·미검증 매체 등)는 반드시 제외하십시오.\n"
+        "- 같은 등급 내에서는 실제 발표 수치와 시장 예상치(컨센서스)가 함께 명시된 기사를 우선 선택하십시오.\n\n"
+        "[4. 출력 규칙]\n"
+        '- 기준에 맞는 확정 거시경제 뉴스가 없으면 {"selected_indices": []}를 반환하십시오.\n'
+        "- 입력 목록에 존재하는 idx 정수만 중복 없이 오름차순으로 반환하십시오.\n\n"
+        f"[신규 RSS 후보 목록]\n{candidates_json}\n"
+    )
+
+
 def build_prompt(
     target_country: str,
     lookback_days: int,
     candidates: list[dict[str, str]],
     daily_context: str,
 ) -> str:
-    """Build strict grounded prompt for Hydrogen compressed card-first macro briefings."""
+    """Build strict grounded Stage 2 prompt for unified mega-batch macro briefings."""
     country_scope = (
-        "US, KR, JP, CN 전체"
+        "US, KR, EU, JP, CN 전체"
         if target_country == "ALL"
         else f"{target_country} ({COUNTRY_LABELS[target_country]})"
     )
@@ -1164,16 +1364,20 @@ def build_prompt(
         "- 일본(JP): 일본은행(BOJ), 총무성, 내각부, 경제산업성(METI), 재무성\n"
         "- 중국(CN): 국가통계국(NBS), 인민은행(PBOC — 익일물 역레포 금리 및 LPR), 해관총서(GACC), RatingDog China PMI(구 차이신 PMI)\n"
         "- 유럽(EU): 유럽중앙은행(ECB), 유럽통계청(Eurostat)\n\n"
+        "문체·어조 강제 통일 규칙 (어느 모델로 실행되든 반드시 준수):\n"
+        "- summary와 takeaway의 모든 문장은 예외 없이 정중한 격식체('~습니다.', '~입니다.')로만 종결하십시오.\n"
+        "- 평서체('~다.', '~했다.', '~된다.', '~있다.'), 개조식('~함', '~임'), 해요체('~요.'), 감정적 과장 수식어는 절대 사용하지 마십시오.\n"
+        "- 사실·수치·정책 영향 중심의 건조하고 객관적인 리서치 에디터 어조를 일관되게 유지하십시오.\n\n"
         "카드 압축 작성 및 출판 원칙 (Google Search 그라운딩 미사용):\n"
-        "1. 아래 사전 수집된 후보 자료에 실제로 근거가 있는 KR/US/EU/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
-        "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트 및 찌라시·미확인 루머·가십성 기사는 절대 포함하지 마십시오.\n"
+        "1. 아래 1차 선별을 통과한 후보 자료에 실제로 근거가 있는 KR/US/EU/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
+        "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트 및 찌라시·미확인 루머·가십성 기사는 절대 포함하지 마십시오. tier3_media 미만 출처는 절대 포함하지 마십시오.\n"
         "3. source_type 및 이중 언어 제목 원칙: 공식 통계·중앙은행 원문 발표면 source_type='공식'으로 하고 title을 한국어로만 작성하며 original_title은 \"\"로 두십시오. 언론사 뉴스 기사면 source_type='뉴스'로 하고, 해당 국가의 원어 뉴스(한국어·일본어·중국어·영어·유럽어)를 우선 채택하여 title에는 한국어 번역 제목을, original_title에는 원어 원제목을 그대로 기록하십시오.\n"
-        "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하십시오. summary는 객관적 ~합니다/~입니다 체로 작성하되, source_type='뉴스'는 PC 기준 2~5줄(140~320자)로 배경·수치·맥락을 풍부하게 서술하고, source_type='공식'은 억지로 분량을 늘리지 말고 핵심 발표 사실만 간결히 정리하십시오. takeaway에는 '시사점:' 접두사 없이 환율·금리·경기에 미치는 1줄 경제 시사점을 작성하십시오.\n"
+        "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하십시오. summary는 모든 문장을 '~습니다/~입니다' 체로 작성하되, source_type='뉴스'는 PC 기준 2~5줄(140~320자)로 배경·수치·맥락을 풍부하게 서술하고, source_type='공식'은 억지로 분량을 늘리지 말고 핵심 발표 사실만 간결히 정리하십시오. takeaway에는 '시사점:' 접두사 없이 환율·금리·경기에 미치는 1줄 경제 시사점('~습니다/~입니다' 체)을 작성하십시오.\n"
         "5. 예상치(Consensus) 및 수치 순서 규칙: 모든 발표의 figures는 반드시 '실제 X · 예상 Y · 이전 Z' 순서로 고정하십시오. 후보 내 신뢰 언론 기사에 시장 예상치(컨센서스)가 명확히 언급된 경우 '실제 X · 예상 상승(또는 유지/하락) Y · 이전 Z' 형식으로 작성하고 forecast_source_name과 forecast_source_url을 기록하십시오. 뉴스 예상치가 확인되지 않을 때는 '실제 X · 예상 — · 이전 Z'(이전치가 없으면 '실제 X · 예상 — · 이전 —')로 작성하고 forecast_source_name과 forecast_source_url은 \"\"로 두십시오.\n"
         "6. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
         "7. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 배치 내 유효한 모든 발표를 빠짐없이 포함하십시오.\n"
         "8. 해당 기준에 맞는 신규 발표가 없으면 items를 []로 반환하십시오.\n\n"
-        f"사전 수집된 신규 후보 목록:\n{candidates_json}\n\n"
+        f"1차 선별 통과 후보 목록:\n{candidates_json}\n\n"
         f"당일 공식 금리·스프레드 참고 수치:\n{daily_context}\n"
     )
 
@@ -1239,62 +1443,146 @@ def _wall_clock_timeout(seconds: int) -> Iterator[None]:
         signal.signal(signal.SIGALRM, prev_handler)
 
 
+def is_daily_quota_error(exc: Exception) -> bool:
+    """Detect daily RPD quota exhaustion so we switch fallback model immediately."""
+    msg = str(exc).lower()
+    return any(m in msg for m in ("perday", "per_day", "requestsperday", "daily", "rpd"))
+
+
+def is_model_unavailable_error(exc: Exception) -> bool:
+    """Detect 404 / unsupported model errors so fallback chain skips gracefully."""
+    msg = str(exc).lower()
+    return any(
+        m in msg
+        for m in (
+            "404",
+            "not found",
+            "not_found",
+            "unsupported model",
+            "invalid model",
+            "does not exist",
+            "is not supported",
+        )
+    )
+
+
+def _create_genai_client(api_key: str) -> Any:
+    """Create google-genai Client with SDK-internal retries disabled to prevent 429 storms."""
+    from google import genai  # pylint: disable=import-outside-toplevel
+
+    try:
+        return genai.Client(
+            api_key=api_key,
+            http_options={"retry_options": {"attempts": 1}},
+        )
+    except Exception:  # noqa: BLE001
+        return genai.Client(api_key=api_key)
+
+
+def _pace_model_call(model_name: str, min_interval: float = MIN_CALL_INTERVAL_SECONDS) -> None:
+    """Enforce minimum spacing between consecutive calls to the same model to avoid RPM 429."""
+    last_ts = _LAST_MODEL_CALL_AT.get(model_name)
+    if last_ts is not None:
+        elapsed = time.monotonic() - last_ts
+        if elapsed < min_interval:
+            wait_sec = min_interval - elapsed
+            print(f"[Pace] Waiting {wait_sec:.1f}s before next {model_name} call...", flush=True)
+            time.sleep(wait_sec)
+    _LAST_MODEL_CALL_AT[model_name] = time.monotonic()
+
+
 def call_gemini_with_retry_and_fallback(
     client: Any,
     system_instruction: str,
     prompt: str,
     schema: dict[str, Any],
-) -> str:
-    """Call Gemini Hydrogen with configurable timeouts and up to 5 progressive-backoff retries."""
-    model_name = resolve_model_chain()[0]
-    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "30") or "30")
-    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "55") or "55")
-    backoff_schedule = (15.0, 30.0, 45.0, 60.0)
-    max_attempts = 5
+    models: list[str] | None = None,
+    max_output_tokens: int = 8192,
+) -> tuple[str, str]:
+    """Call Gemini across ordered fallback models with RPD circuit-breaking and RPM pacing."""
+    model_chain = models if models is not None else resolve_model_chain()
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "45") or "45")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "75") or "75")
     last_error: Exception | None = None
+    saw_quota_error = False
 
-    for attempt in range(1, max_attempts + 1):
-        print(
-            f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
-            flush=True,
-        )
-        try:
-            with _wall_clock_timeout(wall_timeout):
-                interaction = client.interactions.create(
-                    model=model_name,
-                    system_instruction=system_instruction,
-                    input=prompt,
-                    generation_config={
-                        "thinking_level": "low",
-                        "max_output_tokens": 8192,
-                    },
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": schema,
-                    },
-                    store=False,
-                    timeout=http_timeout,
-                )
-            return extract_json_text(interaction)
-        except Exception as exc:  # noqa: BLE001
-            last_error = exc
-            if not is_retryable_api_error(exc):
+    for model_name in model_chain:
+        max_attempts = 2
+        for attempt in range(1, max_attempts + 1):
+            _pace_model_call(model_name)
+            print(
+                f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
+                flush=True,
+            )
+            try:
+                with _wall_clock_timeout(wall_timeout):
+                    interaction = client.interactions.create(
+                        model=model_name,
+                        system_instruction=system_instruction,
+                        input=prompt,
+                        generation_config={
+                            "thinking_level": "low",
+                            "max_output_tokens": max_output_tokens,
+                        },
+                        response_format={
+                            "type": "text",
+                            "mime_type": "application/json",
+                            "schema": schema,
+                        },
+                        store=False,
+                        timeout=http_timeout,
+                    )
+                return extract_json_text(interaction), model_name
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                if is_model_unavailable_error(exc):
+                    print(
+                        f"[Fallback] {model_name} unavailable ({str(exc)[:120]}); switching model immediately.",
+                        flush=True,
+                    )
+                    break
+                if is_rate_limit_error(exc):
+                    saw_quota_error = True
+                    if is_daily_quota_error(exc):
+                        print(
+                            f"[CircuitBreaker] {model_name} daily RPD quota exhausted; switching model immediately.",
+                            flush=True,
+                        )
+                        break
+                    if attempt < max_attempts:
+                        wait_sec = 18.0 + random.uniform(0.0, 2.0)
+                        print(
+                            f"[RPM-Wait] {model_name} hit 429 RPM limit; waiting {wait_sec:.1f}s once...",
+                            flush=True,
+                        )
+                        time.sleep(wait_sec)
+                        continue
+                    print(
+                        f"[Fallback] {model_name} still rate-limited; switching to next fallback model.",
+                        flush=True,
+                    )
+                    break
+                if is_retryable_api_error(exc):
+                    if attempt < max_attempts:
+                        wait_sec = 10.0 + random.uniform(0.0, 2.0)
+                        print(
+                            f"[Retry] {model_name} transient error ({type(exc).__name__}); waiting {wait_sec:.1f}s...",
+                            flush=True,
+                        )
+                        time.sleep(wait_sec)
+                        continue
+                    print(
+                        f"[Fallback] {model_name} failed after retries; switching to next fallback model.",
+                        flush=True,
+                    )
+                    break
                 raise
-            if attempt < max_attempts:
-                base_wait = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
-                wait_sec = base_wait + random.uniform(0.0, 3.0)
-                print(
-                    f"[Retry] {model_name} hit transient error "
-                    f"({type(exc).__name__}: {str(exc)[:140]}); waiting {wait_sec:.1f}s",
-                    flush=True,
-                )
-                time.sleep(wait_sec)
-                continue
 
+    if saw_quota_error:
+        raise QuotaExhaustedError(f"All models exhausted quota/rate limits: {last_error}")
     if last_error is not None:
         raise last_error
-    return ""
+    return "", ""
 
 
 def has_trusted_source(source_name: str, source_url: str) -> bool:
@@ -1371,83 +1659,164 @@ def load_posts_index() -> dict[str, Any]:
     return json.loads(INDEX_DATA_PATH.read_text(encoding="utf-8"))
 
 
+def triage_macro_rss_candidates(
+    client: Any,
+    rss_candidates: list[dict[str, str]],
+) -> tuple[list[dict[str, str]], list[dict[str, str]], str, bool]:
+    """Stage 1: Filter RSS candidates by >= tier3_media and triage via Gemini 3.5 Flash Lite."""
+    eligible_rss: list[dict[str, str]] = []
+    for cand in rss_candidates:
+        tier = classify_macro_source_tier(cand)
+        if tier is None:
+            continue
+        tagged = dict(cand)
+        tagged["source_tier"] = tier
+        eligible_rss.append(tagged)
+
+    if not eligible_rss:
+        return [], [], "none", False
+
+    triage_model = resolve_triage_model()
+    system_instruction = (
+        "당신은 미국·한국·유럽·일본·중국 거시경제 뉴스의 1차 선별(Triage)만 수행하는 엄격한 분류기입니다. "
+        "기사를 요약하거나 문장을 작성하지 말고, 규칙에 따라 카드화할 가치가 있는 거시경제 뉴스 후보의 idx 정수 목록만 JSON으로 반환하십시오."
+    )
+    schema = strip_schema_constraints(TriageSelectionResponse.model_json_schema())
+    schema["additionalProperties"] = False
+    selected: list[dict[str, str]] = []
+    triaged_ok: list[dict[str, str]] = []
+    quota_exhausted = False
+
+    total_chunks = (len(eligible_rss) + TRIAGE_CHUNK_SIZE - 1) // TRIAGE_CHUNK_SIZE
+    for chunk_idx in range(total_chunks):
+        chunk = eligible_rss[chunk_idx * TRIAGE_CHUNK_SIZE : (chunk_idx + 1) * TRIAGE_CHUNK_SIZE]
+        print(
+            f"[Triage] Stage 1 RSS chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates -> {triage_model})",
+            flush=True,
+        )
+        try:
+            raw_json, used_model = call_gemini_with_retry_and_fallback(
+                client=client,
+                system_instruction=system_instruction,
+                prompt=build_triage_prompt(chunk),
+                schema=schema,
+                models=[triage_model],
+                max_output_tokens=1024,
+            )
+            triage_model = used_model or triage_model
+        except QuotaExhaustedError as exc:
+            print(f"[Triage] Stage 1 quota exhausted ({exc}); halting triage cleanly.", flush=True)
+            quota_exhausted = True
+            break
+        except Exception as exc:  # noqa: BLE001
+            if is_retryable_api_error(exc):
+                print(
+                    f"[Triage] Stage 1 chunk {chunk_idx + 1}/{total_chunks} failed ({type(exc).__name__}); "
+                    "leaving chunk unrecorded for retry.",
+                    flush=True,
+                )
+                continue
+            raise
+
+        triaged_ok.extend(chunk)
+        if not raw_json:
+            continue
+        try:
+            parsed = TriageSelectionResponse.model_validate_json(raw_json)
+        except ValidationError as exc:
+            print(f"[Triage] Invalid JSON schema response ({exc}); treating chunk as 0 selected.", flush=True)
+            continue
+
+        seen_idx: set[int] = set()
+        for idx in sorted(parsed.selected_indices):
+            if 0 <= idx < len(chunk) and idx not in seen_idx:
+                seen_idx.add(idx)
+                selected.append(chunk[idx])
+
+    print(
+        f"[Triage] Completed RSS triage: triaged={len(triaged_ok)}/{len(eligible_rss)}, selected={len(selected)}",
+        flush=True,
+    )
+    return selected, triaged_ok, triage_model, quota_exhausted
+
+
 def request_gemini_macro_items(
-    country_buckets: dict[str, list[dict[str, str]]],
+    client: Any,
+    target_country: str,
+    selected_candidates: list[dict[str, str]],
     lookback_days: int,
     backfill_mode: bool = False,
-) -> list[MacroBriefItem]:
-    """Call Gemini per country in 8-item micro-batches without Search grounding."""
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
-
-    from google import genai  # pylint: disable=import-outside-toplevel
-
-    client = genai.Client(api_key=api_key)
+) -> tuple[list[MacroBriefItem], str, bool]:
+    """Stage 2: Call Gemini fallback chain in unified multi-country mega-batches."""
     system_instruction = (
         "당신은 미국·한국·일본·중국·유럽 거시경제 공식 통계와 통화정책을 압축 요약하는 중립적 리서치 에디터입니다. "
-        "모든 문장은 사실에 근거한 객관적 ~합니다/~입니다 체로만 작성하고, "
+        "어느 모델로 실행되든 summary와 takeaway의 모든 문장은 예외 없이 정중한 격식체('~습니다.', '~입니다.')로만 작성하고, "
+        "평서체('~다.', '~했다.', '~된다.')나 개조식('~함', '~임')은 절대 사용하지 마십시오. "
         "개별 기업 실적이나 근거 없는 루머·가격 전망은 절대 생성하지 마십시오."
     )
     schema = strip_schema_constraints(MacroBatchResponse.model_json_schema())
     validated_items: list[MacroBriefItem] = []
-    batch_size = 8
+    used_model = "none"
+    quota_exhausted = False
+
+    daily_context = fetch_daily_market_context(target_country)
+    total_chunks = (len(selected_candidates) + DRAFT_MEGA_BATCH_SIZE - 1) // DRAFT_MEGA_BATCH_SIZE
     run_start = time.monotonic()
     budget_sec = 1320 if backfill_mode else MAX_RUN_SECONDS
 
-    for country_code in ("KR", "US", "EU", "JP", "CN"):
+    for chunk_idx in range(total_chunks):
         if time.monotonic() - run_start > budget_sec:
             print("[Budget] Time budget reached; saving items collected so far", flush=True)
             break
-        country_cands = country_buckets.get(country_code, [])
-        if not country_cands:
-            continue
-        daily_context = fetch_daily_market_context(country_code)
-        total_chunks = (len(country_cands) + batch_size - 1) // batch_size
-        for chunk_idx in range(total_chunks):
-            if time.monotonic() - run_start > budget_sec:
-                print("[Budget] Time budget reached; saving items collected so far", flush=True)
-                return validated_items
-            chunk = country_cands[chunk_idx * batch_size : (chunk_idx + 1) * batch_size]
-            print(
-                f"[Batch] {country_code} chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
-                flush=True,
+        chunk = selected_candidates[
+            chunk_idx * DRAFT_MEGA_BATCH_SIZE : (chunk_idx + 1) * DRAFT_MEGA_BATCH_SIZE
+        ]
+        print(
+            f"[Draft] Stage 2 unified mega-batch {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
+            flush=True,
+        )
+        try:
+            raw_json, used_model = call_gemini_with_retry_and_fallback(
+                client=client,
+                system_instruction=system_instruction,
+                prompt=build_prompt(target_country, lookback_days, chunk, daily_context),
+                schema=schema,
+                max_output_tokens=8192,
             )
-            try:
-                raw_json = call_gemini_with_retry_and_fallback(
-                    client=client,
-                    system_instruction=system_instruction,
-                    prompt=build_prompt(country_code, lookback_days, chunk, daily_context),
-                    schema=schema,
+        except QuotaExhaustedError as exc:
+            print(f"[CircuitBreaker] Stage 2 halted: {exc}", flush=True)
+            quota_exhausted = True
+            break
+        except Exception as exc:  # noqa: BLE001
+            if is_retryable_api_error(exc):
+                print(
+                    f"[PartialSave] Stage 2 mega-batch {chunk_idx + 1}/{total_chunks} failed ({type(exc).__name__}); "
+                    "stopping remaining batches to preserve quota.",
+                    flush=True,
                 )
-            except Exception as exc:  # noqa: BLE001
-                if is_retryable_api_error(exc):
-                    print(
-                        f"[PartialSave] {country_code} chunk {chunk_idx + 1}/{total_chunks} "
-                        f"exhausted 5 retries ({type(exc).__name__}); skipping chunk and keeping prior results.",
-                        flush=True,
-                    )
-                    continue
-                raise
-            if not raw_json:
-                continue
-            payload = json.loads(raw_json)
-            raw_items = payload.get("items", []) if isinstance(payload, dict) else []
-            if not isinstance(raw_items, list):
-                continue
-            for raw_item in raw_items:
-                try:
-                    validated_items.append(MacroBriefItem.model_validate(raw_item))
-                except ValidationError as exc:
-                    print(f"[SKIP invalid schema item] {exc}", flush=True)
-    return validated_items
+                quota_exhausted = True
+                break
+            raise
+        if not raw_json:
+            continue
+        payload = json.loads(raw_json)
+        raw_items = payload.get("items", []) if isinstance(payload, dict) else []
+        if not isinstance(raw_items, list):
+            continue
+        for raw_item in raw_items:
+            try:
+                validated_items.append(MacroBriefItem.model_validate(raw_item))
+            except ValidationError as exc:
+                print(f"[SKIP invalid schema item] {exc}", flush=True)
+    return validated_items, used_model, quota_exhausted
 
 
 def backfill_missing_forecasts(
+    client: Any,
     index_items: list[dict[str, Any]],
     candidates: list[dict[str, str]],
 ) -> int:
-    """Backfill '예상 미집계' cards within 7 days when news RSS provides consensus."""
+    """Backfill '예상 미집계' cards within 7 days ONLY when triaged news RSS provides consensus."""
     cutoff_date = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
     pending_items = [
         {
@@ -1473,13 +1842,6 @@ def backfill_missing_forecasts(
     if not pending_items or not news_candidates:
         return 0
 
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return 0
-
-    from google import genai  # pylint: disable=import-outside-toplevel
-
-    client = genai.Client(api_key=api_key)
     system_instruction = (
         "당신은 거시경제 지표의 시장 예상치(컨센서스)를 후속 매칭하는 정확성 검증 에디터입니다. "
         "후보 뉴스 기사에 해당 지표의 시장 예상치가 명확히 기재된 경우에만 업데이트를 생성하고, "
@@ -1494,12 +1856,17 @@ def backfill_missing_forecasts(
         f"예상 미집계 대기 목록:\n{json.dumps(pending_items, ensure_ascii=False, indent=2)}\n\n"
         f"신규 뉴스 후보 목록:\n{json.dumps(news_candidates, ensure_ascii=False, indent=2)}\n"
     )
-    raw_json = call_gemini_with_retry_and_fallback(
-        client=client,
-        system_instruction=system_instruction,
-        prompt=prompt,
-        schema=strip_schema_constraints(ForecastUpdateBatch.model_json_schema()),
-    )
+    try:
+        raw_json, _ = call_gemini_with_retry_and_fallback(
+            client=client,
+            system_instruction=system_instruction,
+            prompt=prompt,
+            schema=strip_schema_constraints(ForecastUpdateBatch.model_json_schema()),
+            max_output_tokens=4096,
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"[ForecastBackfill] Skipped due to API error: {exc}", flush=True)
+        return 0
     if not raw_json:
         return 0
     payload = json.loads(raw_json)
@@ -1604,6 +1971,14 @@ def main(argv: list[str] | None = None) -> int:
     reported_map: dict[str, Any] = reported_payload.setdefault("reported", {})
     seen_sources: dict[str, Any] = reported_payload.setdefault("seen_sources", {})
 
+    triage_model = "none"
+    draft_model = "none"
+    official_candidates: list[dict[str, str]] = []
+    triaged_rss: list[dict[str, str]] = []
+    selected_rss: list[dict[str, str]] = []
+    quota_exhausted = False
+    client: Any = None
+
     if args.dry_run_fixture:
         candidates_to_record: list[dict[str, str]] = []
         macro_items = fixture_macro_items()
@@ -1614,19 +1989,55 @@ def main(argv: list[str] | None = None) -> int:
             seen_sources,
             target_month=args.month.strip(),
         )
-        candidates_to_record = [
+        all_candidates = [
             cand
             for country_code in ("KR", "US", "EU", "JP", "CN")
             for cand in country_buckets.get(country_code, [])
         ]
-        if not candidates_to_record:
+        if not all_candidates:
             print("No new macro candidates detected; skipping Gemini API call.")
+            print(
+                "[Summary] triage_model=none draft_model=none official=0 triaged_rss=0 "
+                "selected_rss=0 created=0 seen_added=0 quota_exhausted=false",
+                flush=True,
+            )
             return 0
-        macro_items = request_gemini_macro_items(
-            country_buckets,
-            args.lookback_days,
-            backfill_mode=args.backfill_mode,
-        )
+
+        official_candidates = [
+            dict(cand, source_tier="tier1_official")
+            for cand in all_candidates
+            if not str(cand.get("source_key", "")).startswith("RSS:")
+        ]
+        rss_candidates = [
+            cand
+            for cand in all_candidates
+            if str(cand.get("source_key", "")).startswith("RSS:")
+        ]
+
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
+        client = _create_genai_client(api_key)
+
+        if rss_candidates:
+            selected_rss, triaged_rss, triage_model, triage_quota_hit = (
+                triage_macro_rss_candidates(client=client, rss_candidates=rss_candidates)
+            )
+            quota_exhausted = triage_quota_hit
+
+        stage2_candidates = official_candidates + selected_rss
+        candidates_to_record = official_candidates + triaged_rss
+        if stage2_candidates:
+            macro_items, draft_model, draft_quota_hit = request_gemini_macro_items(
+                client=client,
+                target_country=args.country,
+                selected_candidates=stage2_candidates,
+                lookback_days=args.lookback_days,
+                backfill_mode=args.backfill_mode,
+            )
+            quota_exhausted = quota_exhausted or draft_quota_hit
+        else:
+            macro_items = []
 
     url_to_source_key = {
         str(cand.get("url", "")).strip(): str(cand.get("source_key", "")).strip()
@@ -1643,6 +2054,8 @@ def main(argv: list[str] | None = None) -> int:
     now_iso = datetime.now(timezone.utc).isoformat()
 
     for item in macro_items:
+        item.summary = enforce_formal_korean_style(item.summary)
+        item.takeaway = enforce_formal_korean_style(item.takeaway)
         if item.release_id in reported_map or item.release_id in existing_ids:
             print(f"[SKIP duplicate id] {item.release_id}")
             continue
@@ -1687,8 +2100,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[CREATED] {item.release_id} ({item.country} / {item.impact})")
 
     backfilled_count = 0
-    if not args.dry_run_fixture and candidates_to_record:
-        backfilled_count = backfill_missing_forecasts(index_items, candidates_to_record)
+    if not args.dry_run_fixture and not quota_exhausted and client is not None and selected_rss:
+        backfilled_count = backfill_missing_forecasts(client, index_items, selected_rss)
+
+    # Persist all successfully triaged RSS + official sources only when Stage 2 did not fail on quota.
+    seen_added = 0
+    if not args.dry_run_fixture and not quota_exhausted and candidates_to_record:
+        for cand in candidates_to_record:
+            s_key = str(cand.get("source_key", "")).strip()
+            if s_key and s_key not in seen_sources:
+                seen_sources[s_key] = now_iso
+                seen_added += 1
 
     if created_count > 0 or backfilled_count > 0:
         REPORTED_PATH.write_text(
@@ -1699,8 +2121,22 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(index_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
+    elif seen_added > 0:
+        REPORTED_PATH.write_text(
+            json.dumps(reported_payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(f"Updated seen_sources (+{seen_added}); no new verified macro indicator items created.")
     else:
         print("No new verified macro indicator items created.")
+
+    print(
+        f"[Summary] triage_model={triage_model} draft_model={draft_model} "
+        f"official={len(official_candidates)} triaged_rss={len(triaged_rss)} "
+        f"selected_rss={len(selected_rss)} created={created_count} seen_added={seen_added} "
+        f"quota_exhausted={'true' if quota_exhausted else 'false'}",
+        flush=True,
+    )
     return 0
 
 

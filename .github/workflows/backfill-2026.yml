@@ -28,7 +28,7 @@ jobs:
         run: |
           TARGET="${{ github.event.inputs.target_month || 'ALL' }}"
           if [ -z "$TARGET" ] || [ "$TARGET" = "ALL" ]; then
-            echo 'months=["2026-11","2026-10","2026-09","2026-08","2026-07","2026-06","2026-05","2026-04","2026-03","2026-02","2026-01"]' >> "$GITHUB_OUTPUT"
+            echo 'months=["2026-11","2026-10","2026-09"]' >> "$GITHUB_OUTPUT"
           else
             echo "months=[\"${TARGET}\"]" >> "$GITHUB_OUTPUT"
           fi
@@ -62,15 +62,19 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
-          GEMINI_HTTP_TIMEOUT: "30"
-          GEMINI_WALL_TIMEOUT: "55"
+          GEMINI_TRIAGE_MODEL: ${{ vars.GEMINI_TRIAGE_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CHAIN: ${{ vars.GEMINI_BACKFILL_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_HTTP_TIMEOUT: "45"
+          GEMINI_WALL_TIMEOUT: "75"
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
           ESTAT_API_KEY: ${{ secrets.ESTAT_API_KEY }}
         run: |
           python scripts/generate_macro_draft.py --country ALL --month "${{ matrix.month }}" --backfill-mode || true
+
+      - name: Cooldown between backfill months to prevent RPM spikes
+        run: sleep 20
 
       - name: Shard, sort, and merge any collected items to main
         env:

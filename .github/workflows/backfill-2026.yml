@@ -46,6 +46,7 @@ jobs:
       - name: Checkout base branch
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Set up Python 3.12
@@ -80,14 +81,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
-          git fetch origin main
-          git rebase origin/main || (git rebase --abort && git pull --no-rebase origin main)
-          python scripts/build_index.py
-
-          if [ -z "$(git status --porcelain data/ sitemap.xml)" ]; then
+          if [ -z "$(git status --porcelain data/)" ]; then
             echo "해당 실행(${{ matrix.month }})에서 신규 백필 항목이 없어 커밋을 건너뜁니다."
             exit 0
           fi
+
+          python scripts/build_index.py
 
           BRANCH_NAME="backfill-macro/${{ matrix.month }}-${GITHUB_RUN_ID}"
           git config user.name "sentryradar-bot"
@@ -95,6 +94,8 @@ jobs:
           git checkout -b "$BRANCH_NAME"
           git add data/ sitemap.xml
           git commit -m "[Backfill] macro briefings for ${{ matrix.month }}"
+          git fetch origin main
+          git rebase origin/main || (git rebase --abort 2>/dev/null || true)
           git push -u origin "$BRANCH_NAME"
 
           PR_URL=$(gh pr create \

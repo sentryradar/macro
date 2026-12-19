@@ -230,6 +230,20 @@
       "published_date": "2026-12-18",
       "source_url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261218~93a5f27344.en.html",
       "recorded_at": "2026-12-19T15:56:49.409524+00:00"
+    },
+    "US-FRED-U6RATE-2026-11": {
+      "title": "미국 광의 실업률(U-6) 발표",
+      "country": "US",
+      "published_date": "2026-12-17",
+      "source_url": "https://fred.stlouisfed.org/series/U6RATE",
+      "recorded_at": "2026-12-19T19:52:46.603130+00:00"
+    },
+    "US-FRED-PCEPI-2026-10": {
+      "title": "미국 개인소비지출(PCE) 물가지수 발표",
+      "country": "US",
+      "published_date": "2026-12-16",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPI",
+      "recorded_at": "2026-12-19T19:52:46.603130+00:00"
     }
   },
   "seen_sources": {
@@ -312,6 +326,13 @@
     "RSS:https://www.scmp.com/business/china-business/article/3378511/bessent-renews-push-cut-us-pharmaceutical-reliance-china-despite-industry-pushback": "2026-12-19T15:56:49.409524+00:00",
     "RSS:https://www.scmp.com/business/china-business/article/3378416/chinas-geely-holding-explores-two-volvo-factory-deals-widen-global-footprint": "2026-12-19T15:56:49.409524+00:00",
     "RSS:https://www.scmp.com/business/article/3378415/ai-drives-office-demand-chinas-tech-hubs-only-certain-districts": "2026-12-19T15:56:49.409524+00:00",
-    "RSS:https://www.scmp.com/economy/china-economy/article/3378303/scaling-crown-jewel-china-pushes-cruise-ship-serial-production-shanghai-base": "2026-12-19T15:56:49.409524+00:00"
+    "RSS:https://www.scmp.com/economy/china-economy/article/3378303/scaling-crown-jewel-china-pushes-cruise-ship-serial-production-shanghai-base": "2026-12-19T15:56:49.409524+00:00",
+    "FRED:U6RATE:2026-11-01": "2026-12-19T19:52:46.603130+00:00",
+    "FRED:PCEPI:2026-10-01": "2026-12-19T19:52:46.603130+00:00",
+    "RSS:https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218a.pdf": "2026-12-19T19:52:46.603130+00:00",
+    "RSS:https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/mpr261218a.pdf": "2026-12-19T19:52:46.603130+00:00",
+    "RSS:https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261218b.pdf": "2026-12-19T19:52:46.603130+00:00",
+    "RSS:https://www.boj.or.jp/en/research/research_data/reri/index.htm": "2026-12-19T19:52:46.603130+00:00",
+    "RSS:https://www.boj.or.jp/en/statistics/sj/sj.htm": "2026-12-19T19:52:46.603130+00:00"
   }
 }

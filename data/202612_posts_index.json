@@ -76,6 +76,21 @@
       "source_url": "https://fred.stlouisfed.org/series/WALCL"
     },
     {
+      "id": "US-FRED-U6RATE-2026-11",
+      "title": "미국 광의 실업률(U-6) 발표",
+      "original_title": "",
+      "date": "2026-12-17",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "고용",
+      "impact": "positive",
+      "figures": "실제 7.5% · 예상 — · 이전 7.9%",
+      "summary": "미국 세인트루이스 연방준비은행(FRED)이 발표한 2026년 11월 기준 광의 실업률(U-6)은 7.5%로 직전월 7.9% 대비 0.4%포인트 하락하였습니다. 불완전 취업자와 구직 단념자를 포함한 고용 지표가 개선된 공식 통계입니다.",
+      "takeaway": "노동시장의 유휴 인력 비중이 축소되면서 미국 경기 방어력과 통화정책 경로에 대한 경계심이 유지되는 흐름입니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/U6RATE"
+    },
+    {
       "id": "US-FRED-PPIFIS-2026-12",
       "title": "미국 생산자물가지수(PPI) 최종수요",
       "date": "2026-12-17",
@@ -209,6 +224,21 @@
       "source_url": "https://fred.stlouisfed.org/series/RSAFS",
       "source_type": "공식",
       "original_title": ""
+    },
+    {
+      "id": "US-FRED-PCEPI-2026-10",
+      "title": "미국 개인소비지출(PCE) 물가지수 발표",
+      "original_title": "",
+      "date": "2026-12-16",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "물가",
+      "impact": "neutral",
+      "figures": "실제 132.703 · 예상 — · 이전 132.283",
+      "summary": "미국 세인트루이스 연방준비은행(FRED)이 집계한 2026년 10월 기준 PCE 물가지수는 132.703으로 직전월 132.283 대비 상승하였습니다. 연준이 주시하는 공식 소비 물가 지표의 최신 수준을 확인한 발표입니다.",
+      "takeaway": "물가 지수의 오름세가 이어짐에 따라 미국 국채 금리와 연준의 금리 인하 속도 조절 여부에 주목할 필요가 있습니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPI"
     },
     {
       "id": "US-FRED-INDPRO-2026-12",

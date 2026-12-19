@@ -1343,6 +1343,7 @@ def build_prompt(
     lookback_days: int,
     candidates: list[dict[str, str]],
     daily_context: str,
+    target_month: str = "",
 ) -> str:
     """Build strict grounded Stage 2 prompt for unified mega-batch macro briefings."""
     country_scope = (
@@ -1351,13 +1352,23 @@ def build_prompt(
         else f"{target_country} ({COUNTRY_LABELS[target_country]})"
     )
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
-        "%Y-%m-%d"
-    )
+    if target_month:
+        start_str, next_month_str = _month_bounds(target_month)
+        end_dt = datetime.strptime(next_month_str, "%Y-%m-%d") - timedelta(days=1)
+        end_str = end_dt.strftime("%Y-%m-%d")
+        period_line = (
+            f"오늘 날짜(UTC): {today_utc}. 과거 월 백필 대상 기간: {start_str} ~ {end_str} "
+            "(역사적 백필 모드이므로 오늘 날짜가 아닌 해당 월 기간의 후보를 모두 정상 평가하십시오.).\n"
+        )
+    else:
+        cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
+            "%Y-%m-%d"
+        )
+        period_line = f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n"
     candidates_json = json.dumps(candidates, ensure_ascii=False, indent=2)
     return (
-        f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n"
-        f"대상 국가 범위: {country_scope}.\n\n"
+        period_line
+        + f"대상 국가 범위: {country_scope}.\n\n"
         "2026년 공식 기관·정책금리 기준 명칭:\n"
         "- 미국(US): Fed(FOMC), BLS, BEA, FRED, 인구조사국\n"
         "- 한국(KR): 한국은행 ECOS, 국가데이터처 KOSIS(구 통계청), 산업통상부(구 산업통상자원부), 재정경제부·기획예산처(구 기획재정부), 관세청\n"
@@ -1507,7 +1518,8 @@ def call_gemini_with_retry_and_fallback(
     saw_quota_error = False
 
     for model_name in model_chain:
-        max_attempts = 2
+        max_attempts = 3
+        rpm_retried = False
         for attempt in range(1, max_attempts + 1):
             _pace_model_call(model_name)
             print(
@@ -1535,9 +1547,10 @@ def call_gemini_with_retry_and_fallback(
                 return extract_json_text(interaction), model_name
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
+                err_snippet = str(exc).replace("\n", " ")[:200]
                 if is_model_unavailable_error(exc):
                     print(
-                        f"[Fallback] {model_name} unavailable ({str(exc)[:120]}); switching model immediately.",
+                        f"[Fallback] {model_name} unavailable ({err_snippet}); switching model immediately.",
                         flush=True,
                     )
                     break
@@ -1545,34 +1558,35 @@ def call_gemini_with_retry_and_fallback(
                     saw_quota_error = True
                     if is_daily_quota_error(exc):
                         print(
-                            f"[CircuitBreaker] {model_name} daily RPD quota exhausted; switching model immediately.",
+                            f"[CircuitBreaker] {model_name} daily RPD quota exhausted ({err_snippet}); switching model immediately.",
                             flush=True,
                         )
                         break
-                    if attempt < max_attempts:
+                    if not rpm_retried and attempt < max_attempts:
+                        rpm_retried = True
                         wait_sec = 18.0 + random.uniform(0.0, 2.0)
                         print(
-                            f"[RPM-Wait] {model_name} hit 429 RPM limit; waiting {wait_sec:.1f}s once...",
+                            f"[RPM-Wait] {model_name} hit 429 RPM limit ({err_snippet}); waiting {wait_sec:.1f}s once...",
                             flush=True,
                         )
                         time.sleep(wait_sec)
                         continue
                     print(
-                        f"[Fallback] {model_name} still rate-limited; switching to next fallback model.",
+                        f"[Fallback] {model_name} still rate-limited ({err_snippet}); switching to next fallback model.",
                         flush=True,
                     )
                     break
                 if is_retryable_api_error(exc):
                     if attempt < max_attempts:
-                        wait_sec = 10.0 + random.uniform(0.0, 2.0)
+                        wait_sec = (10.0 * attempt) + random.uniform(0.0, 2.0)
                         print(
-                            f"[Retry] {model_name} transient error ({type(exc).__name__}); waiting {wait_sec:.1f}s...",
+                            f"[Retry] {model_name} transient error ({type(exc).__name__}: {err_snippet}); waiting {wait_sec:.1f}s...",
                             flush=True,
                         )
                         time.sleep(wait_sec)
                         continue
                     print(
-                        f"[Fallback] {model_name} failed after retries; switching to next fallback model.",
+                        f"[Fallback] {model_name} failed after {max_attempts} attempts ({type(exc).__name__}: {err_snippet}); switching to next fallback model.",
                         flush=True,
                     )
                     break
@@ -1746,6 +1760,7 @@ def request_gemini_macro_items(
     selected_candidates: list[dict[str, str]],
     lookback_days: int,
     backfill_mode: bool = False,
+    target_month: str = "",
 ) -> tuple[list[MacroBriefItem], str, bool]:
     """Stage 2: Call Gemini fallback chain in unified multi-country mega-batches."""
     system_instruction = (
@@ -1779,7 +1794,13 @@ def request_gemini_macro_items(
             raw_json, used_model = call_gemini_with_retry_and_fallback(
                 client=client,
                 system_instruction=system_instruction,
-                prompt=build_prompt(target_country, lookback_days, chunk, daily_context),
+                prompt=build_prompt(
+                    target_country,
+                    lookback_days,
+                    chunk,
+                    daily_context,
+                    target_month=target_month,
+                ),
                 schema=schema,
                 max_output_tokens=8192,
             )
@@ -2034,6 +2055,7 @@ def main(argv: list[str] | None = None) -> int:
                 selected_candidates=stage2_candidates,
                 lookback_days=args.lookback_days,
                 backfill_mode=args.backfill_mode,
+                target_month=args.month.strip(),
             )
             quota_exhausted = quota_exhausted or draft_quota_hit
         else:
@@ -2100,15 +2122,35 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[CREATED] {item.release_id} ({item.country} / {item.impact})")
 
     backfilled_count = 0
-    if not args.dry_run_fixture and not quota_exhausted and client is not None and selected_rss:
+    is_backfill_run = bool(args.backfill_mode or args.month.strip())
+    if (
+        not args.dry_run_fixture
+        and not is_backfill_run
+        and not quota_exhausted
+        and client is not None
+        and selected_rss
+    ):
         backfilled_count = backfill_missing_forecasts(client, index_items, selected_rss)
 
     # Persist all successfully triaged RSS + official sources only when Stage 2 did not fail on quota.
+    # In backfill mode, if stage2_candidates > 0 produced 0 cards, keep stage2 keys unrecorded to avoid cache poisoning.
     seen_added = 0
     if not args.dry_run_fixture and not quota_exhausted and candidates_to_record:
+        skip_stage2_keys: set[str] = set()
+        if is_backfill_run and (official_candidates or selected_rss) and created_count == 0:
+            skip_stage2_keys = {
+                str(cand.get("source_key", "")).strip()
+                for cand in (official_candidates + selected_rss)
+                if cand.get("source_key")
+            }
+            print(
+                f"[Guard] Backfill stage2={len(skip_stage2_keys)} but created=0; "
+                "skipping seen_sources recording for selected items.",
+                flush=True,
+            )
         for cand in candidates_to_record:
             s_key = str(cand.get("source_key", "")).strip()
-            if s_key and s_key not in seen_sources:
+            if s_key and s_key not in seen_sources and s_key not in skip_stage2_keys:
                 seen_sources[s_key] = now_iso
                 seen_added += 1
 

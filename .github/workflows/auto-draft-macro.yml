@@ -39,6 +39,7 @@ jobs:
       - name: Checkout base branch
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Set up Python 3.12
@@ -72,8 +73,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
-          git fetch origin main
-          git rebase origin/main || (git rebase --abort && git pull --no-rebase origin main)
           if [ -z "$(git status --porcelain data/)" ]; then
             echo "신규 거시지표 및 캐시 변경이 없어 PR을 생성하지 않고 종료합니다."
             exit 0
@@ -99,6 +98,8 @@ jobs:
           fi
 
           git commit -m "$COMMIT_MSG"
+          git fetch origin main
+          git rebase origin/main || (git rebase --abort 2>/dev/null || true)
           git push -u origin "$BRANCH_NAME"
 
           PR_URL=$(gh pr create \

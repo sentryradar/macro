@@ -244,6 +244,13 @@
       "published_date": "2026-12-16",
       "source_url": "https://fred.stlouisfed.org/series/PCEPI",
       "recorded_at": "2026-12-19T19:52:46.603130+00:00"
+    },
+    "KR-BOK-INFLATION-POLICY-2026-12-20": {
+      "title": "한은 \"고물가 국면 진입 기로…긴축기조 유지해야\"",
+      "country": "KR",
+      "published_date": "2026-12-20",
+      "source_url": "https://www.yna.co.kr/view/AKR20261219051900002",
+      "recorded_at": "2026-12-20T06:03:11.971338+00:00"
     }
   },
   "seen_sources": {
@@ -342,6 +349,12 @@
     "RSS:https://www.japantimes.co.jp/life/2026/12/20/language/japanese-guest-home-visit/": "2026-12-20T01:58:13.126249+00:00",
     "RSS:https://www.japantimes.co.jp/life/2026/12/20/food-drink/japan-craft-beer-industry-progress/": "2026-12-20T01:58:13.126249+00:00",
     "RSS:https://www.japantimes.co.jp/life/2026/12/20/food-drink/bulgari-hotel-tokyo-pier-daniele-seu-pizza/": "2026-12-20T01:58:13.126249+00:00",
-    "RSS:https://www.japantimes.co.jp/news/2026/12/20/asia-pacific/china-dune-dalai-lama/": "2026-12-20T01:58:13.126249+00:00"
+    "RSS:https://www.japantimes.co.jp/news/2026/12/20/asia-pacific/china-dune-dalai-lama/": "2026-12-20T01:58:13.126249+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261219051900002": "2026-12-20T06:03:11.971338+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261220013400003": "2026-12-20T06:03:11.971338+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261220020800003": "2026-12-20T06:03:11.971338+00:00",
+    "RSS:https://www.japantimes.co.jp/news/2026/12/20/japan/rescued-kitten-mayors-secretary/": "2026-12-20T06:03:11.971338+00:00",
+    "RSS:https://www.japantimes.co.jp/business/2026/12/20/japan-eu-tariff-free-quota-agreement/": "2026-12-20T06:03:11.971338+00:00",
+    "RSS:https://www.japantimes.co.jp/news/2026/12/20/japan/politics/china-protests-japans-new-security-documents/": "2026-12-20T06:03:11.971338+00:00"
   }
 }

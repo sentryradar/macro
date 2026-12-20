@@ -1528,6 +1528,7 @@ def call_gemini_with_retry_and_fallback(
     schema: dict[str, Any],
     models: list[str] | None = None,
     max_output_tokens: int = 8192,
+    use_google_search: bool = False,
 ) -> tuple[str, str]:
     """Call Gemini across ordered fallback models with RPD circuit-breaking and RPM pacing."""
     model_chain = models if models is not None else resolve_model_chain()
@@ -1547,22 +1548,25 @@ def call_gemini_with_retry_and_fallback(
             )
             try:
                 with _wall_clock_timeout(wall_timeout):
-                    interaction = client.interactions.create(
-                        model=model_name,
-                        system_instruction=system_instruction,
-                        input=prompt,
-                        generation_config={
+                    create_kwargs: dict[str, Any] = {
+                        "model": model_name,
+                        "system_instruction": system_instruction,
+                        "input": prompt,
+                        "generation_config": {
                             "thinking_level": "low",
                             "max_output_tokens": max_output_tokens,
                         },
-                        response_format={
+                        "response_format": {
                             "type": "text",
                             "mime_type": "application/json",
                             "schema": schema,
                         },
-                        store=False,
-                        timeout=http_timeout,
-                    )
+                        "store": False,
+                        "timeout": http_timeout,
+                    }
+                    if use_google_search:
+                        create_kwargs["tools"] = [{"type": "google_search"}]
+                    interaction = client.interactions.create(**create_kwargs)
                 return extract_json_text(interaction), model_name
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
@@ -1851,59 +1855,137 @@ def request_gemini_macro_items(
     return validated_items, used_model, quota_exhausted
 
 
+CONSENSUS_EXCLUDED_MARKERS: tuple[str, ...] = (
+    "총자산",
+    "모기지 금리",
+    "gdpnow",
+    "임금 추적",
+    "스프레드",
+    "국채 금리",
+    "장단기",
+)
+
+CONSENSUS_ELIGIBLE_MARKERS: tuple[str, ...] = (
+    "cpi",
+    "ppi",
+    "pce",
+    "소비자물가",
+    "생산자물가",
+    "인플레이션",
+    "고용",
+    "실업률",
+    "실업수당",
+    "jolts",
+    "구인건수",
+    "소매판매",
+    "주택착공",
+    "기준금리",
+    "정책금리",
+    "연방기금금리",
+    "소비자심리",
+    "pmi",
+    "gdp",
+    "산업생산",
+    "무역수지",
+    "수출",
+    "경상수지",
+)
+
+
+def is_consensus_eligible_macro_item(entry: dict[str, Any]) -> bool:
+    """Return True if a macro release typically has a published Wall Street / market consensus forecast."""
+    title_blob = f"{entry.get('title', '')} {entry.get('original_title', '')}".lower()
+    if any(excl in title_blob for excl in CONSENSUS_EXCLUDED_MARKERS):
+        return False
+    return any(elig in title_blob for elig in CONSENSUS_ELIGIBLE_MARKERS)
+
+
+def _find_pending_forecast_items(
+    index_items: list[dict[str, Any]],
+    lookback_days: int = 14,
+    limit: int = 10,
+) -> list[dict[str, str]]:
+    """Return up to `limit` recent consensus-eligible cards whose figures still lack a forecast."""
+    cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
+    pending: list[dict[str, str]] = []
+    for entry in index_items:
+        figures = str(entry.get("figures", ""))
+        if "예상 —" not in figures and "예상 미집계" not in figures:
+            continue
+        if str(entry.get("date", "")) < cutoff_date:
+            continue
+        if not is_consensus_eligible_macro_item(entry):
+            continue
+        pending.append(
+            {
+                "id": str(entry.get("id", "")),
+                "country": str(entry.get("country", "")),
+                "title": str(entry.get("title", "")),
+                "date": str(entry.get("date", "")),
+                "figures": figures,
+            }
+        )
+        if len(pending) >= limit:
+            break
+    return pending
+
+
 def backfill_missing_forecasts(
     client: Any,
     index_items: list[dict[str, Any]],
     candidates: list[dict[str, str]],
 ) -> int:
-    """Backfill '예상 미집계' cards within 7 days ONLY when triaged news RSS provides consensus."""
-    cutoff_date = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
-    pending_items = [
-        {
-            "id": str(entry.get("id", "")),
-            "country": str(entry.get("country", "")),
-            "title": str(entry.get("title", "")),
-            "date": str(entry.get("date", "")),
-            "figures": str(entry.get("figures", "")),
-        }
-        for entry in index_items
-        if ("예상 —" in str(entry.get("figures", "")) or "예상 미집계" in str(entry.get("figures", "")))
-        and str(entry.get("date", "")) >= cutoff_date
-    ]
+    """Backfill missing market consensus forecasts for recent core macro cards using Google Search Grounding."""
+    pending_items = _find_pending_forecast_items(index_items, lookback_days=14, limit=10)
+    if not pending_items:
+        return 0
+
     news_candidates = [
         cand
         for cand in candidates
         if str(cand.get("source_key", "")).startswith("RSS:")
         and any(
-            marker in f"{cand.get('agency', '')} {cand.get('url', '')}".lower()
-            for marker in ("cnbc", "marketwatch", "nikkei", "연합뉴스", "yna", "reuters", "wsj", "ft")
+            marker in f"{cand.get('agency', '')} {cand.get('url', '')} {cand.get('publisher_url', '')}".lower()
+            for marker in ("cnbc", "marketwatch", "nikkei", "연합뉴스", "yna", "reuters", "wsj", "ft", "bloomberg")
         )
     ]
-    if not pending_items or not news_candidates:
-        return 0
 
     system_instruction = (
-        "당신은 거시경제 지표의 시장 예상치(컨센서스)를 후속 매칭하는 정확성 검증 에디터입니다. "
-        "후보 뉴스 기사에 해당 지표의 시장 예상치가 명확히 기재된 경우에만 업데이트를 생성하고, "
-        "근거가 부족하면 절대 수치를 추측하지 말고 빈 리스트를 반환하십시오."
+        "당신은 거시경제 지표의 시장 예상치(컨센서스)를 Google Search Grounding으로 교차 검증하는 "
+        "금융 데이터 에디터입니다. 신뢰할 수 있는 금융 언론(Reuters, Bloomberg, CNBC, MarketWatch, "
+        "WSJ, Financial Times, Nikkei, 연합뉴스) 기사 본문에서 해당 발표의 시장 예상치가 명확히 확인된 "
+        "경우에만 업데이트를 반환하고, 확인되지 않으면 절대 추측하지 말고 생략하십시오."
+    )
+    news_section = (
+        f"참고용 신규 뉴스 후보 목록:\n{json.dumps(news_candidates[:20], ensure_ascii=False, indent=2)}\n\n"
+        if news_candidates
+        else ""
     )
     prompt = (
-        "아래 '예상 미집계' 상태인 기존 지표 목록에 대해, 신규 수집된 신뢰 뉴스 기사에서 해당 발표의 "
-        "시장 예상치(컨센서스)가 확인되는 항목만 updated_figures('실제 X · 예상 Y · 이전 Z')와 "
-        "forecast_source_name, forecast_source_url을 반환하십시오.\n"
-        "- 후보 뉴스 URL에 없는 출처나 수치는 절대 지어내지 마십시오.\n"
-        "- 기존 figures의 '실제' 및 '이전' 수치는 유지하고 '예상 미집계' 부분만 교체하십시오.\n\n"
-        f"예상 미집계 대기 목록:\n{json.dumps(pending_items, ensure_ascii=False, indent=2)}\n\n"
-        f"신규 뉴스 후보 목록:\n{json.dumps(news_candidates, ensure_ascii=False, indent=2)}\n"
+        "아래 '예상 —' 또는 '예상 미집계' 상태인 핵심 거시경제 지표 목록에 대해, Google Search로 "
+        "Reuters·Bloomberg·CNBC·MarketWatch·WSJ·FT·Nikkei·연합뉴스 기사를 검색하여 해당 발표 시점의 "
+        "시장 예상치(컨센서스)가 명확히 확인되는 항목만 updated_figures('실제 X · 예상 Y · 이전 Z')와 "
+        "실제 확인된 forecast_source_name, forecast_source_url을 반환하십시오.\n"
+        "- Google Search 또는 참고 뉴스에서 실제로 확인되지 않은 출처 URL이나 예상치 수치는 절대 지어내지 마십시오.\n"
+        "- 기존 figures의 '실제' 및 '이전' 수치는 한 글자도 바꾸지 말고, '예상 —' 또는 '예상 미집계' 부분만 확인된 예상치로 교체하십시오.\n"
+        "- 확인된 예상치가 없는 지표는 updates 배열에서 제외하십시오.\n\n"
+        f"예상치 보완 대기 목록 (최대 10건):\n{json.dumps(pending_items, ensure_ascii=False, indent=2)}\n\n"
+        f"{news_section}"
+    )
+    print(
+        f"[ForecastBackfill] Grounded search for {len(pending_items)} pending core macro indicator(s)...",
+        flush=True,
     )
     try:
-        raw_json, _ = call_gemini_with_retry_and_fallback(
+        raw_json, used_model = call_gemini_with_retry_and_fallback(
             client=client,
             system_instruction=system_instruction,
             prompt=prompt,
             schema=strip_schema_constraints(ForecastUpdateBatch.model_json_schema()),
             max_output_tokens=4096,
+            use_google_search=True,
         )
+        print(f"[ForecastBackfill] Completed via {used_model}", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[ForecastBackfill] Skipped due to API error: {exc}", flush=True)
         return 0
@@ -2034,14 +2116,27 @@ def main(argv: list[str] | None = None) -> int:
             for country_code in ("KR", "US", "EU", "JP", "CN")
             for cand in country_buckets.get(country_code, [])
         ]
+        is_backfill_early = bool(args.backfill_mode or args.month.strip())
         if not all_candidates:
-            print("No new macro candidates detected; skipping Gemini API call.")
+            preview_index = load_posts_index()
+            preview_items: list[dict[str, Any]] = preview_index.get("items", [])
+            has_pending_forecasts = (
+                not is_backfill_early
+                and bool(_find_pending_forecast_items(preview_items, lookback_days=14, limit=1))
+            )
+            if not has_pending_forecasts:
+                print("No new macro candidates detected; skipping Gemini API call.")
+                print(
+                    "[Summary] triage_model=none draft_model=none official=0 triaged_rss=0 "
+                    "selected_rss=0 created=0 seen_added=0 quota_exhausted=false",
+                    flush=True,
+                )
+                return 0
             print(
-                "[Summary] triage_model=none draft_model=none official=0 triaged_rss=0 "
-                "selected_rss=0 created=0 seen_added=0 quota_exhausted=false",
+                "No new macro candidates detected, but pending core consensus forecasts exist; "
+                "proceeding to grounded forecast backfill.",
                 flush=True,
             )
-            return 0
 
         official_candidates = [
             dict(cand, source_tier="tier1_official")
@@ -2147,7 +2242,6 @@ def main(argv: list[str] | None = None) -> int:
         and not is_backfill_run
         and not quota_exhausted
         and client is not None
-        and selected_rss
     ):
         backfilled_count = backfill_missing_forecasts(client, index_items, selected_rss)
 

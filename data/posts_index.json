@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "US-FRED-UMCSENT-2026-11",
+      "title": "미국 11월 미시간대 소비자심리지수 51.5로 반등",
+      "original_title": "",
+      "date": "2026-12-18",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "심리",
+      "impact": "positive",
+      "figures": "실제 51.5 · 예상 — · 이전 48",
+      "summary": "FRED 공식 데이터에 따르면 2026년 11월 기준 미시간대 소비자심리지수는 51.5를 기록하며 직전치(48) 대비 3.5포인트 상승했습니다. 가계 소비 심리가 전월보다 개선된 모습을 보였습니다.",
+      "takeaway": "소비심리 반등은 미국 내수 소비 지출의 하방을 지지하는 긍정적인 신호로 해석됩니다.",
+      "source_name": "FRED",
+      "source_url": "https://fred.stlouisfed.org/series/UMCSENT"
+    },
+    {
       "id": "JP-CNBC-INFLATION-2026-12",
       "title": "일본은행, 근원 인플레이션 1년 최고치 급등에 기준금리 31년 만에 최고 수준 인상",
       "date": "2026-12-18",
@@ -29,6 +44,51 @@
       "source_url": "https://www.japantimes.co.jp/business/2026/12/18/economy/boj-raises-rates/",
       "source_type": "뉴스",
       "original_title": "Bank of Japan takes rates to a 31-year high"
+    },
+    {
+      "id": "EU-ECB-WAGE-2026-12-18",
+      "title": "유럽중앙은행(ECB) 2027년 임금 추적 지표 2.7% 제시",
+      "original_title": "",
+      "date": "2026-12-18",
+      "country": "EU",
+      "source_type": "공식",
+      "indicator": "고용",
+      "impact": "neutral",
+      "figures": "실제 2.7% · 예상 — · 이전 —",
+      "summary": "유럽중앙은행(ECB)은 2026년 12월 18일 발표에서 2027년 임금 추적 지표(wage tracker) 수치를 2.7%로 제시했습니다.",
+      "takeaway": "중기 임금 상승률이 2%대 후반으로 제시되면서 유로존 서비스 물가 및 ECB의 금리 경로 전망에 참고 지표로 활용됩니다.",
+      "source_name": "유럽중앙은행 (ECB)",
+      "source_url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261218~93a5f27344.en.html"
+    },
+    {
+      "id": "US-FRED-WALCL-2026-12-16",
+      "title": "미국 연준 총자산 6조 7,496억 달러 기록",
+      "original_title": "",
+      "date": "2026-12-17",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 6,749,679 · 예상 — · 이전 6,743,107",
+      "summary": "FRED 통계에 따르면 2026년 12월 16일 기준 연방준비제도 총자산(WALCL)은 6,749,679백만 달러로 직전치(6,743,107백만 달러) 대비 소폭 증가했습니다. 중앙은행 대차대조표 규모가 전주보다 소폭 확대되었습니다.",
+      "takeaway": "연준 총자산의 미세한 변동은 단기 금융시장 유동성 여건이 안정적인 범위 내에서 관리되고 있음을 시사합니다.",
+      "source_name": "FRED",
+      "source_url": "https://fred.stlouisfed.org/series/WALCL"
+    },
+    {
+      "id": "US-FRED-U6RATE-2026-11",
+      "title": "미국 광의 실업률(U-6) 발표",
+      "original_title": "",
+      "date": "2026-12-17",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "고용",
+      "impact": "positive",
+      "figures": "실제 7.5% · 예상 — · 이전 7.9%",
+      "summary": "미국 세인트루이스 연방준비은행(FRED)이 발표한 2026년 11월 기준 광의 실업률(U-6)은 7.5%로 직전월 7.9% 대비 0.4%포인트 하락하였습니다. 불완전 취업자와 구직 단념자를 포함한 고용 지표가 개선된 공식 통계입니다.",
+      "takeaway": "노동시장의 유휴 인력 비중이 축소되면서 미국 경기 방어력과 통화정책 경로에 대한 경계심이 유지되는 흐름입니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/U6RATE"
     },
     {
       "id": "US-FRED-PPIFIS-2026-12",
@@ -164,6 +224,21 @@
       "source_url": "https://fred.stlouisfed.org/series/RSAFS",
       "source_type": "공식",
       "original_title": ""
+    },
+    {
+      "id": "US-FRED-PCEPI-2026-10",
+      "title": "미국 개인소비지출(PCE) 물가지수 발표",
+      "original_title": "",
+      "date": "2026-12-16",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "물가",
+      "impact": "neutral",
+      "figures": "실제 132.703 · 예상 — · 이전 132.283",
+      "summary": "미국 세인트루이스 연방준비은행(FRED)이 집계한 2026년 10월 기준 PCE 물가지수는 132.703으로 직전월 132.283 대비 상승하였습니다. 연준이 주시하는 공식 소비 물가 지표의 최신 수준을 확인한 발표입니다.",
+      "takeaway": "물가 지수의 오름세가 이어짐에 따라 미국 국채 금리와 연준의 금리 인하 속도 조절 여부에 주목할 필요가 있습니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/PCEPI"
     },
     {
       "id": "US-FRED-INDPRO-2026-12",

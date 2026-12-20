@@ -478,7 +478,27 @@ def classify_macro_source_tier(cand: dict[str, str]) -> str | None:
         return "tier1_official"
     agency = str(cand.get("agency", ""))
     url = str(cand.get("url", ""))
+    publisher_url = str(cand.get("publisher_url", ""))
     host = urlparse(url).netloc.lower()
+    if host == "news.google.com" or host.endswith(".news.google.com"):
+        pub_host = urlparse(publisher_url).netloc.lower() if publisher_url else ""
+        if pub_host:
+            pub_hint = f"{agency} {pub_host}".lower()
+            if any(m in pub_hint for m in MACRO_TIER1_OFFICIAL_MARKERS):
+                return "tier1_official"
+            if any(m in pub_hint for m in MACRO_TIER2_WIRE_MARKERS):
+                return "tier2_wire"
+            if any(m in pub_hint for m in MACRO_TIER3_MEDIA_MARKERS):
+                return "tier3_media"
+            return None
+        title_hint = f"{agency} {cand.get('title', '')}".lower()
+        if any(m in title_hint for m in MACRO_TIER1_OFFICIAL_MARKERS):
+            return "tier1_official"
+        if any(m in title_hint for m in MACRO_TIER2_WIRE_MARKERS):
+            return "tier2_wire"
+        if any(m in title_hint for m in MACRO_TIER3_MEDIA_MARKERS):
+            return "tier3_media"
+        return None
     hint = f"{agency} {host}".lower()
     if any(m in hint for m in MACRO_TIER1_OFFICIAL_MARKERS):
         return "tier1_official"
@@ -486,14 +506,6 @@ def classify_macro_source_tier(cand: dict[str, str]) -> str | None:
         return "tier2_wire"
     if any(m in hint for m in MACRO_TIER3_MEDIA_MARKERS):
         return "tier3_media"
-    if host == "news.google.com" or host.endswith(".news.google.com"):
-        title_hint = str(cand.get("title", "")).lower()
-        if any(m in title_hint for m in MACRO_TIER1_OFFICIAL_MARKERS):
-            return "tier1_official"
-        if any(m in title_hint for m in MACRO_TIER2_WIRE_MARKERS):
-            return "tier2_wire"
-        if any(m in title_hint for m in MACRO_TIER3_MEDIA_MARKERS):
-            return "tier3_media"
     return None
 
 
@@ -898,9 +910,11 @@ def fetch_estat_candidates(
     return candidates
 
 
-def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, str]]:
-    """Extract normalized (title, link, raw_date, desc) tuples from RSS or Atom XML."""
-    records: list[tuple[str, str, str | None, str]] = []
+def _extract_feed_entries(
+    root: ET.Element,
+) -> list[tuple[str, str, str | None, str, str, str]]:
+    """Extract normalized (title, link, raw_date, desc, source_pub, source_url) tuples from RSS or Atom XML."""
+    records: list[tuple[str, str, str | None, str, str, str]] = []
     rss_items = root.findall(".//item")
     if rss_items:
         for item_el in rss_items[:60]:
@@ -908,11 +922,14 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
             link_el = item_el.find("link")
             pub_el = item_el.find("pubDate")
             desc_el = item_el.find("description")
+            src_el = item_el.find("source")
             title = title_el.text.strip() if title_el is not None and title_el.text else ""
             link = link_el.text.strip() if link_el is not None and link_el.text else ""
             raw_date = pub_el.text if pub_el is not None else None
             desc = desc_el.text.strip() if desc_el is not None and desc_el.text else ""
-            records.append((title, link, raw_date, desc))
+            src_pub = src_el.text.strip() if src_el is not None and src_el.text else ""
+            src_url = (src_el.get("url") or "").strip() if src_el is not None else ""
+            records.append((title, link, raw_date, desc, src_pub, src_url))
         return records
 
     for entry_el in root.findall(f".//{ATOM_NS}entry")[:60]:
@@ -935,7 +952,7 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
         title = title_el.text.strip() if title_el is not None and title_el.text else ""
         raw_date = pub_el.text if pub_el is not None else None
         desc = summary_el.text.strip() if summary_el is not None and summary_el.text else ""
-        records.append((title, link, raw_date, desc))
+        records.append((title, link, raw_date, desc, "", ""))
     return records
 
 
@@ -1102,7 +1119,7 @@ def fetch_rss_candidates(
                 print(f"[Feed] {agency}: HTTP {resp.status_code}", flush=True)
                 continue
             root = ET.fromstring(resp.text)
-            for title, link, raw_date, desc in _extract_feed_entries(root):
+            for title, link, raw_date, desc, src_pub, src_url in _extract_feed_entries(root):
                 if not title or not link:
                     continue
                 pub_dt = parse_rss_pubdate(raw_date)
@@ -1128,7 +1145,8 @@ def fetch_rss_candidates(
                     {
                         "source_key": source_key,
                         "country": inferred_country,
-                        "agency": agency,
+                        "agency": src_pub if src_pub else agency,
+                        "publisher_url": src_url,
                         "title": title,
                         "url": link,
                         "published_date": pub_iso,
@@ -1194,7 +1212,7 @@ def fetch_month_google_news_candidates(
             if not resp.ok:
                 continue
             root = ET.fromstring(resp.text)
-            for title, link, raw_date, desc in _extract_feed_entries(root):
+            for title, link, raw_date, desc, src_pub, src_url in _extract_feed_entries(root):
                 if not title or not link or not looks_like_macro_headline(title):
                     continue
                 pub_dt = parse_rss_pubdate(raw_date)
@@ -1209,7 +1227,8 @@ def fetch_month_google_news_candidates(
                     {
                         "source_key": source_key,
                         "country": c_code,
-                        "agency": agency,
+                        "agency": src_pub if src_pub else agency,
+                        "publisher_url": src_url,
                         "title": title,
                         "url": link,
                         "published_date": pub_iso,
@@ -1457,7 +1476,7 @@ def _wall_clock_timeout(seconds: int) -> Iterator[None]:
 def is_daily_quota_error(exc: Exception) -> bool:
     """Detect daily RPD quota exhaustion so we switch fallback model immediately."""
     msg = str(exc).lower()
-    return any(m in msg for m in ("perday", "per_day", "requestsperday", "daily", "rpd"))
+    return any(m in msg for m in ("perday", "per day", "per_day", "requestsperday", "daily", "rpd"))
 
 
 def is_model_unavailable_error(exc: Exception) -> bool:

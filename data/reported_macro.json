@@ -251,6 +251,13 @@
       "published_date": "2026-12-20",
       "source_url": "https://www.yna.co.kr/view/AKR20261219051900002",
       "recorded_at": "2026-12-20T06:03:11.971338+00:00"
+    },
+    "KR-YNA-PPI-NEWS-2026-12-21": {
+      "title": "한국 생산자물가 4개월 만에 하락 전환",
+      "country": "KR",
+      "published_date": "2026-12-21",
+      "source_url": "https://www.yna.co.kr/view/AKR20261221149700002",
+      "recorded_at": "2026-12-21T23:15:22.375456+00:00"
     }
   },
   "seen_sources": {
@@ -382,6 +389,28 @@
     "RSS:https://www.lemonde.fr/argent/article/2026/12/21/le-cheque-est-il-un-moyen-de-paiement-en-voie-de-disparition_6823984_1657007.html": "2026-12-21T06:13:41.331223+00:00",
     "RSS:http://www.boj.or.jp/en/statistics/bis/repo/index.htm": "2026-12-21T06:13:41.331223+00:00",
     "RSS:https://www.japantimes.co.jp/business/2026/12/21/companies/nike-china-sportswear-market/": "2026-12-21T06:13:41.331223+00:00",
-    "RSS:https://www.euronews.com/2026/12/21/europe-got-tough-on-china-in-2026-but-is-it-ready-to-pay-the-price": "2026-12-21T06:13:41.331223+00:00"
+    "RSS:https://www.euronews.com/2026/12/21/europe-got-tough-on-china-in-2026-but-is-it-ready-to-pay-the-price": "2026-12-21T06:13:41.331223+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221149700002": "2026-12-21T23:15:22.375456+00:00",
+    "ECOS:404Y014:*AA:202611": "2026-12-21T23:15:22.375456+00:00",
+    "FRED:DFEDTARU:2026-12-21": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221168100002": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221119600017": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221142800003": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221139351008": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221139300008": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221130000002": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261221031951008": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261221_1~3342f1c4a1.en.html": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.pr261221~54ea4b183b.en.html": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp261221~52c73f342b.en.pdf": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.euronews.com/2026/12/21/altria-and-japan-tobacco-raise-imperial-brands-bid-before-christmas-deadline": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:http://www.boj.or.jp/en/statistics/market/forex/fxdaily/fxlist/fx261221.pdf": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.japantimes.co.jp/business/2026/12/21/japan-chip-gear-stocks-us-curbs/": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.japantimes.co.jp/commentary/2026/12/21/japan/defense-fight-japan-needs/": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.japantimes.co.jp/news/2026/12/21/japan/crime-legal/supreme-court-overturn-voting-ban-ruling/": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.japantimes.co.jp/news/2026/12/21/japan/educators-misconduct-survey/": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.scmp.com/business/banking-finance/article/3378870/hong-kong-and-indonesia-bypass-us-dollar-direct-yuan-rupiah-trade-settlement": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://www.scmp.com/business/china-business/article/3378829/china-vows-all-out-support-stocks-amid-calls-refine-national-team-interventions": "2026-12-21T23:15:22.375456+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMiYkFVX3lxTE9qSG9QdFZZNUcyMUNaTHJEeFJ4MlNVSjhKY0FTR0Zybi1uR01YdW5QTEllTFZvWEhMc0Joc25oMTVjd2lpLU5tN3ctNW9fSU9pcm9GcWt5a0RkZm1UUXBoUm9R?oc=5": "2026-12-21T23:15:22.375456+00:00"
   }
 }

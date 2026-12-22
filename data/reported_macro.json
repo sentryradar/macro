@@ -258,6 +258,13 @@
       "published_date": "2026-12-21",
       "source_url": "https://www.yna.co.kr/view/AKR20261221149700002",
       "recorded_at": "2026-12-21T23:15:22.375456+00:00"
+    },
+    "US-FRED-M2SL-2026-11-01": {
+      "title": "미국 광의통화량(M2) 공급량",
+      "country": "US",
+      "published_date": "2026-12-22",
+      "source_url": "https://fred.stlouisfed.org/series/M2SL",
+      "recorded_at": "2026-12-22T19:37:56.943266+00:00"
     }
   },
   "seen_sources": {
@@ -443,6 +450,8 @@
     "RSS:https://www.japantimes.co.jp/news/2026/12/22/japan/japan-defense-satellite-first/": "2026-12-22T12:02:02.712192+00:00",
     "RSS:https://www.japantimes.co.jp/news/2026/12/22/japan/japan-agents-foreign-country/": "2026-12-22T12:02:02.712192+00:00",
     "RSS:https://www.scmp.com/business/china-business/article/3378955/china-allow-drug-companies-set-own-launch-prices-novel-therapies": "2026-12-22T12:02:02.712192+00:00",
-    "RSS:https://news.google.com/rss/articles/CBMiYkFVX3lxTE0wNDd3SWhybzlsblhrcnZaUGJ3bS1ubzliRVFSc21EMlJ4U0RvZDBoVmdNOVRfMjRzTVFKZ3ctYkVDMWw1THdxOG84UXBlMzRNX3JkOWR4QU1EdW1Fd1dReDhR?oc=5": "2026-12-22T12:02:02.712192+00:00"
+    "RSS:https://news.google.com/rss/articles/CBMiYkFVX3lxTE0wNDd3SWhybzlsblhrcnZaUGJ3bS1ubzliRVFSc21EMlJ4U0RvZDBoVmdNOVRfMjRzTVFKZ3ctYkVDMWw1THdxOG84UXBlMzRNX3JkOWR4QU1EdW1Fd1dReDhR?oc=5": "2026-12-22T12:02:02.712192+00:00",
+    "FRED:M2SL:2026-11-01": "2026-12-22T19:37:56.943266+00:00",
+    "FRED:DFEDTARU:2026-12-22": "2026-12-22T19:37:56.943266+00:00"
   }
 }

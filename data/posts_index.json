@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "US-FRED-M2SL-2026-11-01",
+      "title": "미국 광의통화량(M2) 공급량",
+      "original_title": "",
+      "date": "2026-12-22",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 23,623.4십억 달러 · 예상 — · 이전 23,532.1십억 달러",
+      "summary": "미국 연방준비제도 FRED가 발표한 2026년 11월 1일 기준 미국 M2 통화량(M2SL)은 23,623.4십억 달러로 직전치(23,532.1십억 달러) 대비 91.3십억 달러 증가하였습니다.",
+      "takeaway": "시중 유동성의 완만한 확대 흐름은 금융 여건을 지지하나 중장기 인플레이션 압력으로 이어질지 점검이 필요합니다.",
+      "source_name": "FRED",
+      "source_url": "https://fred.stlouisfed.org/series/M2SL"
+    },
+    {
       "id": "KR-YNA-PPI-NEWS-2026-12-21",
       "title": "한국 생산자물가 4개월 만에 하락 전환",
       "original_title": "생산자물가 4개월 만에 하락…한은 \"물가 상승 압력 여전\"",

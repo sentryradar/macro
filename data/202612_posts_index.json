@@ -16,6 +16,21 @@
       "source_url": "https://fred.stlouisfed.org/series/M2SL"
     },
     {
+      "id": "JP-BOJ-MPM-MINUTES-2026-10-30",
+      "title": "일본은행(BOJ) 2026년 10월 통화정책회의 의사록 공개",
+      "original_title": "",
+      "date": "2026-12-22",
+      "country": "JP",
+      "source_type": "공식",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 의사록 공개 · 예상 — · 이전 —",
+      "summary": "일본은행(BOJ)이 2026년 10월 29일부터 30일까지 개최된 금융정책결정회의의 공식 의사록을 공개하였습니다. 이번 문서는 해당 회의에서의 통화정책 논의 기록을 담은 공식 발표입니다.",
+      "takeaway": "향후 일본은행의 통화정책 경로와 엔화 환율 및 일본 국채 금리 흐름을 가늠할 수 있는 공식 참고 자료입니다.",
+      "source_name": "일본은행 (BOJ)",
+      "source_url": "http://www.boj.or.jp/en/mopo/mpmsche_minu/minu_2026/g261030.pdf"
+    },
+    {
       "id": "KR-YNA-PPI-NEWS-2026-12-21",
       "title": "한국 생산자물가 4개월 만에 하락 전환",
       "original_title": "생산자물가 4개월 만에 하락…한은 \"물가 상승 압력 여전\"",

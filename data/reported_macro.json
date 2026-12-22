@@ -265,6 +265,13 @@
       "published_date": "2026-12-22",
       "source_url": "https://fred.stlouisfed.org/series/M2SL",
       "recorded_at": "2026-12-22T19:37:56.943266+00:00"
+    },
+    "JP-BOJ-MPM-MINUTES-2026-10-30": {
+      "title": "일본은행(BOJ) 2026년 10월 통화정책회의 의사록 공개",
+      "country": "JP",
+      "published_date": "2026-12-22",
+      "source_url": "http://www.boj.or.jp/en/mopo/mpmsche_minu/minu_2026/g261030.pdf",
+      "recorded_at": "2026-12-22T23:58:54.644626+00:00"
     }
   },
   "seen_sources": {
@@ -452,6 +459,11 @@
     "RSS:https://www.scmp.com/business/china-business/article/3378955/china-allow-drug-companies-set-own-launch-prices-novel-therapies": "2026-12-22T12:02:02.712192+00:00",
     "RSS:https://news.google.com/rss/articles/CBMiYkFVX3lxTE0wNDd3SWhybzlsblhrcnZaUGJ3bS1ubzliRVFSc21EMlJ4U0RvZDBoVmdNOVRfMjRzTVFKZ3ctYkVDMWw1THdxOG84UXBlMzRNX3JkOWR4QU1EdW1Fd1dReDhR?oc=5": "2026-12-22T12:02:02.712192+00:00",
     "FRED:M2SL:2026-11-01": "2026-12-22T19:37:56.943266+00:00",
-    "FRED:DFEDTARU:2026-12-22": "2026-12-22T19:37:56.943266+00:00"
+    "FRED:DFEDTARU:2026-12-22": "2026-12-22T19:37:56.943266+00:00",
+    "RSS:http://www.boj.or.jp/en/mopo/mpmsche_minu/minu_2026/g261030.pdf": "2026-12-22T23:58:54.644626+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261223015800008": "2026-12-22T23:58:54.644626+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261222163900002": "2026-12-22T23:58:54.644626+00:00",
+    "RSS:http://www.boj.or.jp/en/statistics/bis/ibs/index.htm": "2026-12-22T23:58:54.644626+00:00",
+    "RSS:http://www.boj.or.jp/en/statistics/outline/notice_2026/not261223b.htm": "2026-12-22T23:58:54.644626+00:00"
   }
 }

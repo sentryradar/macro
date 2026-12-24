@@ -279,6 +279,34 @@
       "published_date": "2026-12-23",
       "source_url": "https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026",
       "recorded_at": "2026-12-23T14:17:35.004624+00:00"
+    },
+    "KR-YNA-LOAN-DELINQUENCY-2026-12-24": {
+      "title": "고금리·불경기에 개인사업자 대출 연체율 첫 1% 돌파",
+      "country": "KR",
+      "published_date": "2026-12-24",
+      "source_url": "https://www.yna.co.kr/view/AKR20261224060100002",
+      "recorded_at": "2026-12-24T07:52:53.349441+00:00"
+    },
+    "EU-ECB-SCHNABEL-INTERVIEW-2026-12-24": {
+      "title": "유럽중앙은행 이사벨 슈나벨 집행이사 인터뷰 발표",
+      "country": "EU",
+      "published_date": "2026-12-24",
+      "source_url": "https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261224~e2c981aef6.en.html",
+      "recorded_at": "2026-12-24T07:52:53.349441+00:00"
+    },
+    "JP-BOJ-BOND-MARKET-GROUP-2026-12-24": {
+      "title": "일본은행 채권시장그룹 제25차 회의 의사록 공개",
+      "country": "JP",
+      "published_date": "2026-12-24",
+      "source_url": "http://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf",
+      "recorded_at": "2026-12-24T07:52:53.349441+00:00"
+    },
+    "JP-BOJ-UEDA-SPEECH-2026-12-24": {
+      "title": "우에다 가즈오 일본은행 총재 경단련 심의원회 연설",
+      "country": "JP",
+      "published_date": "2026-12-24",
+      "source_url": "http://www.boj.or.jp/en/about/press/koen_2026/ko261224a.htm",
+      "recorded_at": "2026-12-24T07:52:53.349441+00:00"
     }
   },
   "seen_sources": {
@@ -519,6 +547,26 @@
     "RSS:https://www.yna.co.kr/view/AKR20261223173900001": "2026-12-24T00:46:54.499177+00:00",
     "RSS:http://www.boj.or.jp/en/statistics/pi/cspi_release/sppi2611.pdf": "2026-12-24T00:46:54.499177+00:00",
     "RSS:https://www.scmp.com/business/companies/article/3379153/chinas-luxury-shoppers-are-pulling-back-and-european-fashion-houses-are-feeling-it": "2026-12-24T00:46:54.499177+00:00",
-    "RSS:https://www.scmp.com/business/article/3379146/buyers-more-cautious-higher-interest-rates-hit-hong-kongs-residential-property-market": "2026-12-24T00:46:54.499177+00:00"
+    "RSS:https://www.scmp.com/business/article/3379146/buyers-more-cautious-higher-interest-rates-hit-hong-kongs-residential-property-market": "2026-12-24T00:46:54.499177+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261224060100002": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.ecb.europa.eu//press/inter/date/2026/html/ecb.in261224~e2c981aef6.en.html": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:http://www.boj.or.jp/en/paym/bond/mbond_list/mbond261224.pdf": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:http://www.boj.or.jp/en/about/press/koen_2026/ko261224a.htm": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261224142400008": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261224035951008": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261224073300065": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261224077600008": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.japantimes.co.jp/commentary/2026/12/24/japan/boj-joins-normies/": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.japantimes.co.jp/business/2026/12/24/japan-shareholder-rights-curb/": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.japantimes.co.jp/news/2026/12/24/asia-pacific/politics/china-chongqing-mayor-corruption/": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.japantimes.co.jp/news/2026/12/24/japan/politics/new-japan-ambassador-russia/": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.japantimes.co.jp/business/2026/12/24/us-china-trade-truce-six-months/": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.japantimes.co.jp/business/2026/12/24/economy/yen-watchers-2027-prospect-split/": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.japantimes.co.jp/culture/2026/12/24/film/2026-film-anime-tv-franchise-chiikawa-godzilla-indie-festivals/": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.scmp.com/business/china-business/article/3379223/pure-evs-cross-50-milestone-battery-tech-drives-electrification-chinas-roads": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://www.scmp.com/business/china-business/article/3379180/peets-coffee-expands-burger-line-china-make-splash-tough-market": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMiYkFVX3lxTE9qUnFPX3ZLXzhzY2MtNmZ2Mm1oVzV3bmp2NEV2cTZQUDBHeEwwbXhmOXFCaExtTWxIdlN4Szd2Y3gwRnJOaTdZU0Z6bTNlZFNPTnBFVDg4NFVRYlAxcTBSdVRn?oc=5": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMiYkFVX3lxTFB5bnV6dXhuRTd5SXN3cXpZZ2FWVUpweUE3ajliODJ2SXA4c1gxN19XcVdXdGNsVU1uc25jSVJsaWkwdlJrYnFpN1RjRDN2UlIyR1gxdWM5REk1M1pQOENvTzRB?oc=5": "2026-12-24T07:52:53.349441+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMiYkFVX3lxTE45LThDSHNfNU9Tb1pSVWh2bXVWc293VW8yNlQzUDVfd1NvS0RwUXZ2cEpZcnN6Zjd3S09zdlJmMHBCYXdvVjFXZEVidFFmLWNpQ2tUT2EzV3RCVDkydU53c21n?oc=5": "2026-12-24T07:52:53.349441+00:00"
   }
 }

@@ -267,8 +267,8 @@
             hasAny = true;
           }
         });
-        if (!hasAny) {
-          return '<div class="macro-figures-chips"><span class="fig-chip"><strong class="fig-val">' + escapeHtml(cleaned) + "</strong></span></div>";
+        if (!hasAny || !/\d/.test(slots.actual)) {
+          return "";
         }
         return (
           '<div class="macro-figures-chips">' +
@@ -282,8 +282,16 @@
       listEl.innerHTML = pageItems.map(function (item) {
         const impactInfo = IMPACT_META[item.impact] || IMPACT_META.neutral;
         const sourceUrl = item.source_url || item.url || "#";
-        const sourceType = item.source_type === "뉴스" ? "뉴스" : "공식";
-        const sourceTypeCls = sourceType === "뉴스" ? "badge--news" : "badge--official";
+        const rawSourceType = item.source_type || "공식";
+        const forecastSourceUrl = item.forecast_source_url || "";
+        const hasForecastSource = Boolean(forecastSourceUrl && forecastSourceUrl !== "#");
+        const isCombined = rawSourceType === "공식+뉴스" || (rawSourceType === "공식" && hasForecastSource);
+        const isNewsOnly = !isCombined && rawSourceType === "뉴스";
+        const sourceTypeBadgesHtml = isCombined
+          ? '<span class="badge badge--official">공식</span><span class="badge badge--news">뉴스</span>'
+          : (isNewsOnly
+              ? '<span class="badge badge--news">뉴스</span>'
+              : '<span class="badge badge--official">공식</span>');
         const countryCls = COUNTRY_BADGE_CLS[item.country] || "badge--macro";
         const flagHtml = COUNTRY_FLAGS[item.country] || "";
         const figuresHtml = parseFiguresChips(item.figures || "");
@@ -291,18 +299,19 @@
         const takeawayHtml = item.takeaway
           ? '<div class="takeaway-box">' + escapeHtml(item.takeaway) + "</div>"
           : "";
+        const primarySourceLabel = isCombined ? "공식 출처: " : "원문 출처: ";
+        const secondarySourceLabel = isCombined ? "뉴스 출처: " : "예상·이전치 출처: ";
         const sourceHtml = sourceUrl !== "#"
-          ? '<a class="source-link" href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">원문 출처: ' + escapeHtml(item.source_name || "공식 발표") + " &#8599;</a>"
+          ? '<a class="source-link" href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + primarySourceLabel + escapeHtml(item.source_name || "공식 발표") + " &#8599;</a>"
           : "";
-        const forecastSourceUrl = item.forecast_source_url || "";
-        const forecastSourceHtml = forecastSourceUrl && forecastSourceUrl !== "#"
-          ? '<a class="source-link" href="' + escapeHtml(forecastSourceUrl) + '" target="_blank" rel="noopener noreferrer">예상치 출처: ' + escapeHtml(item.forecast_source_name || "시장 컨센서스") + " &#8599;</a>"
+        const forecastSourceHtml = hasForecastSource
+          ? '<a class="source-link" href="' + escapeHtml(forecastSourceUrl) + '" target="_blank" rel="noopener noreferrer">' + secondarySourceLabel + escapeHtml(item.forecast_source_name || "시장 컨센서스") + " &#8599;</a>"
           : "";
         const metaSourcesHtml = [sourceHtml, forecastSourceHtml].filter(Boolean).join("");
         const titleHtml = sourceUrl !== "#"
           ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.title) + "</a>"
           : escapeHtml(item.title);
-        const origTitleHtml = (sourceType === "뉴스" && item.original_title && item.original_title !== item.title)
+        const origTitleHtml = ((isNewsOnly || isCombined) && item.original_title && item.original_title !== item.title)
           ? '<p class="entry-title-orig">' + escapeHtml(item.original_title) + "</p>"
           : "";
 
@@ -310,7 +319,7 @@
           '<article class="entry-card">' +
             '<div class="entry-top">' +
               '<span class="badge ' + countryCls + '">' + flagHtml + '<span>' + escapeHtml(COUNTRY_LABEL[item.country] || item.country) + "</span></span>" +
-              '<span class="badge ' + sourceTypeCls + '">' + sourceType + "</span>" +
+              sourceTypeBadgesHtml +
               '<span class="badge badge--neutral">' + escapeHtml(item.indicator || "") + "</span>" +
               '<span class="entry-date">' + escapeHtml(item.date || "") + "</span>" +
             "</div>" +

@@ -614,6 +614,68 @@
       "source_url": "https://fred.stlouisfed.org/series/FEDFUNDS",
       "source_type": "공식",
       "original_title": ""
+    },
+    {
+      "id": "CN-CAIXIN-NBS-PMI-2026-11-30",
+      "title": "중국 11월 국가통계국 제조업 PMI 49.4로 소폭 상승",
+      "original_title": "11月统计局制造业PMI微升至49.4 原材料购进价格结束16连涨",
+      "date": "2026-11-30",
+      "country": "CN",
+      "source_type": "뉴스",
+      "indicator": "심리",
+      "impact": "neutral",
+      "figures": "실제 49.4 · 예상 — · 이전 —",
+      "summary": "차이신 보도에 따르면 중국 국가통계국(NBS)이 발표한 2026년 11월 제조업 구매관리자지수(PMI)는 49.4로 소폭 상승했습니다. 같은 발표에서 원자재 구매가격 지수는 16개월 연속 상승 흐름을 마감했습니다. 다만 제조업 PMI가 기준선인 50 아래에 머물며 경기 확장 국면에는 미치지 못했습니다.",
+      "takeaway": "제조업 지수가 소폭 반등하고 원자재 가격 상승세가 멈췄으나 기준선(50) 하회로 위축 국면은 지속되고 있습니다.",
+      "source_name": "财新",
+      "source_url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE9GZEdPUnhEdWQ0WUVUUjVxZGFfM2RMcFRKMHBBS2VqX3JNRHNZbU9sVjFFU1NMNDNvT1U1Q21HR0c3ZUJVZXN5WEFDWEw3aVJfcllPdi1GM0RHNzBiU2EyZmZn?oc=5"
+    },
+    {
+      "id": "EU-LEMONDE-FR-GDP-2026-11-27",
+      "title": "프랑스 GDP 2개 분기 연속 감소로 경기 침체 진입",
+      "original_title": "France enters recession after two consecutive quarters of GDP decline",
+      "date": "2026-11-27",
+      "country": "EU",
+      "source_type": "뉴스",
+      "indicator": "성장",
+      "impact": "negative",
+      "figures": "",
+      "summary": "르몽드 보도에 따르면 프랑스는 국내총생산(GDP)이 2개 분기 연속 감소하면서 기술적 경기 침체 국면에 진입했습니다. 유로존 핵심 경제국인 프랑스의 성장 부진이 연속 확인되면서 역내 경기 둔화 우려가 제기되었습니다. 이번 보도는 2026년 11월 27일 기준으로 전달되었습니다.",
+      "takeaway": "유로존 주요국인 프랑스의 연속 역성장이 확인되면서 유럽 지역 전반의 성장 둔화 압력이 부각되고 있습니다.",
+      "source_name": "Le Monde.fr",
+      "source_url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxORElZSjB3TDktYWpsSVd4NGJfU3RGQnl6a0U3d05ocS1Cc1pWdXZWZ3Q1YVUtdlVVRHMzQjkxVU52T2JuaGZET1B0VEU4V2RnSFhlQjcyQm1HVUh2aWlCdXFCUDNUa0wzQzBrenBfdGNqNVNQLUJrVS1ra2VNTXJkbDk4R2VUX3RMUnYzelR1Ulk3ZTVQaC1ocmd6VzFqWnIzT1drRXlmZFNVMUtoQnhsWkNZVWY2dkM4OWVld21WN0xpUU10RzFhbXpkeHN4cU1jOHBTTQ?oc=5"
+    },
+    {
+      "id": "EU-EURONEWS-FR-CPI-2026-11-27",
+      "title": "프랑스 11월 물가상승률 2.9%로 둔화",
+      "original_title": "France's inflation slows to 2.9% in November as energy prices fall",
+      "date": "2026-11-27",
+      "country": "EU",
+      "source_type": "뉴스",
+      "indicator": "물가",
+      "impact": "positive",
+      "figures": "실제 2.9% · 예상 — · 이전 —",
+      "summary": "유로뉴스 보도에 따르면 2026년 11월 프랑스 물가상승률은 2.9%로 둔화된 것으로 나타났습니다. 에너지 가격 하락이 11월 물가 상승세 완화의 주요 배경으로 지목되었습니다. 유로존 주요국 중 하나인 프랑스의 물가 압력이 에너지 부문 중심으로 완화되는 흐름이 확인되었습니다.",
+      "takeaway": "에너지 가격 하락에 힘입어 프랑스 물가상승률이 둔화되며 유로존 인플레이션 부담 완화 기대에 힘을 보태고 있습니다.",
+      "source_name": "Euronews",
+      "source_url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNS2hqaHlidXYxX1FLaWVmR3pGbHo0U2RpcUR4N19RUkgyanNPdkVlTDRiN2hwdVZmb0s1czZmZUI1TFlydm1MWXZUVElLdEVXUHE3a2twOW1yZTFDTlhsYURKc0RYTmM1bHZrMmF6N2hSdW9lcVVyd2VfY2VpTUoxMlMyZVpvN1Fpbmc2UzNpRF9MWGZBeGZ6MWtkWWlnUFQz?oc=5"
+    },
+    {
+      "id": "US-BEA-GDP-Q3-2026-11-25",
+      "title": "미국 3분기 GDP 잠정치(2차 추계) 성장률 대폭 상향 조정",
+      "original_title": "US third-quarter GDP growth revised sharply higher",
+      "date": "2026-11-25",
+      "country": "US",
+      "source_type": "공식+뉴스",
+      "indicator": "성장",
+      "impact": "positive",
+      "figures": "",
+      "summary": "미국 경제분석국(BEA)은 2026년 11월 25일 2026년 3분기 국내총생산(GDP) 2차 추계치(잠정치)와 기업 이익 통계를 공식 발표했습니다. 로이터통신 보도에 따르면 이번 3분기 미국 GDP 성장률은 기존 추계치 대비 큰 폭으로 상향 조정되었습니다. 공식 발표와 주요 외신 보도를 통해 미국 경제의 3분기 성장 모멘텀이 강화된 사실이 확인되었습니다.",
+      "takeaway": "3분기 성장률 잠정치가 상향 조정되면서 미국 실물경제의 회복 탄력성이 기존 예상보다 견고한 것으로 평가됩니다.",
+      "source_name": "Bureau of Economic Analysis (BEA)",
+      "source_url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNbWhYV0xKaDBoUXFlVlpaOU1HWTU3R2drZHV1RUVTTlVnQ1Y0bTdUeS1VazF0eVNCd0g3dFAzVVcyQ21NTUZnY1BId2ZIaS1XalZSZ2xLMml4ZzljTmhTMDBudkNTa1Q3UVBFaHJMRjFhN3REOFFZWEhRNlFzU0lqb1ZEUnJrX2hrN2RNSmFZXzlwdw?oc=5",
+      "forecast_source_name": "Reuters",
+      "forecast_source_url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxONjZ1Y2k2ZHFiNlFJRV9fUWVWNXk5R0puemhyQTF6X2xiV0NTblNua3dFVTlQWE1keGQ0TDVMdHNSUHZlYURmbUE3cVZpRDlLdDRiSXNRTTYzZEpXcjViSGd2SV83emptZFRrUWtTczl4b3ItMVdBOEpNOHFSOVFWN096T083eV9KaWVCbXgwczlLLVl1VHNRNGZ0clRZS3NFXzRwQnVR?oc=5"
     }
   ]
 }

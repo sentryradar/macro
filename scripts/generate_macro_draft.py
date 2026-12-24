@@ -26,8 +26,14 @@ REPORTED_PATH = ROOT_DIR / "data" / "reported_macro.json"
 INDEX_DATA_PATH = ROOT_DIR / "data" / "posts_index.json"
 
 DEFAULT_TRIAGE_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+LEGACY_DRAFT_MODEL_CHAIN: tuple[str, ...] = (
+    "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-3.8-flash",
+)
+DEFAULT_GEMINI_MODEL = "gemma-4-31b-it"
 DEFAULT_DRAFT_MODEL_CHAIN: tuple[str, ...] = (
+    "gemma-4-31b-it",
     "gemini-4-hydrogen",
     "gemini-helium",
     "gemini-3.8-flash",
@@ -351,14 +357,14 @@ class MacroBriefItem(BaseModel):
         pattern=r"^(US|KR|JP|CN|EU)-[A-Z0-9-]{4,48}-\d{4}-\d{2}(-\d{2})?$",
     )
     country: Literal["US", "KR", "JP", "CN", "EU"]
-    source_type: Literal["공식", "뉴스"] = "공식"
+    source_type: Literal["공식", "뉴스", "공식+뉴스"] = "공식"
     indicator_badge: MacroSector
     title: str = Field(..., min_length=6, max_length=120)
     original_title: str = Field(default="", max_length=160)
     published_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     impact: Literal["positive", "negative", "neutral"]
-    figures: str = Field(..., min_length=3, max_length=140)
-    summary: str = Field(..., min_length=25, max_length=420)
+    figures: str = Field(default="", max_length=140)
+    summary: str = Field(..., min_length=25, max_length=520)
     takeaway: str = Field(..., min_length=12, max_length=240)
     source_name: str = Field(..., min_length=2, max_length=60)
     source_url: str = Field(..., min_length=12, max_length=400)
@@ -1419,13 +1425,14 @@ def build_prompt(
         "문체·어조 강제 통일 규칙 (어느 모델로 실행되든 반드시 준수):\n"
         "- summary와 takeaway의 모든 문장은 예외 없이 정중한 격식체('~습니다.', '~입니다.')로만 종결하십시오.\n"
         "- 평서체('~다.', '~했다.', '~된다.', '~있다.'), 개조식('~함', '~임'), 해요체('~요.'), 감정적 과장 수식어는 절대 사용하지 마십시오.\n"
+        "- 단정적·과장된 평가 금지: 단일 지표나 초기 속보치만으로 '경기 침체가 확정되었다', '금리 인하가 확실하다' 같은 단정 표현을 쓰지 말고, 발표 수치·시장 예상 대비 차이·정책 경로에 대한 객관적 사실만 서술하십시오.\n"
         "- 사실·수치·정책 영향 중심의 건조하고 객관적인 리서치 에디터 어조를 일관되게 유지하십시오.\n\n"
         "카드 압축 작성 및 출판 원칙 (Google Search 그라운딩 미사용):\n"
         "1. 아래 1차 선별을 통과한 후보 자료에 실제로 근거가 있는 KR/US/EU/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
         "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트 및 찌라시·미확인 루머·가십성 기사는 절대 포함하지 마십시오. tier3_media 미만 출처는 절대 포함하지 마십시오.\n"
-        "3. source_type 및 이중 언어 제목 원칙: 공식 통계·중앙은행 원문 발표면 source_type='공식'으로 하고 title을 한국어로만 작성하며 original_title은 \"\"로 두십시오. 언론사 뉴스 기사면 source_type='뉴스'로 하고, 해당 국가의 원어 뉴스(한국어·일본어·중국어·영어·유럽어)를 우선 채택하여 title에는 한국어 번역 제목을, original_title에는 원어 원제목을 그대로 기록하십시오.\n"
-        "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하십시오. summary는 모든 문장을 '~습니다/~입니다' 체로 작성하되, source_type='뉴스'는 PC 기준 2~5줄(140~320자)로 배경·수치·맥락을 풍부하게 서술하고, source_type='공식'은 억지로 분량을 늘리지 말고 핵심 발표 사실만 간결히 정리하십시오. takeaway에는 '시사점:' 접두사 없이 환율·금리·경기에 미치는 1줄 경제 시사점('~습니다/~입니다' 체)을 작성하십시오.\n"
-        "5. 예상치(Consensus) 및 수치 순서 규칙: 모든 발표의 figures는 반드시 '실제 X · 예상 Y · 이전 Z' 순서로 고정하십시오. 후보 내 신뢰 언론 기사에 시장 예상치(컨센서스)가 명확히 언급된 경우 '실제 X · 예상 상승(또는 유지/하락) Y · 이전 Z' 형식으로 작성하고 forecast_source_name과 forecast_source_url을 기록하십시오. 뉴스 예상치가 확인되지 않을 때는 '실제 X · 예상 — · 이전 Z'(이전치가 없으면 '실제 X · 예상 — · 이전 —')로 작성하고 forecast_source_name과 forecast_source_url은 \"\"로 두십시오.\n"
+        "3. source_type, 공식+뉴스 통합 병합 및 이중 언어 제목 원칙: 공식 발표 후보와 신뢰 뉴스 후보가 동일한 지표나 발표(XXX)를 함께 다루는 경우, 절대 2장으로 중복 작성하지 말고 1장의 통합 카드로 병합하십시오. 이때 source_type='공식+뉴스'로 지정하고 공식 확정치(실제·이전)와 뉴스 예상치·배경을 교차 검증해 작성하며, 공식 기관은 source_name/source_url에, 교차 확인한 뉴스 기사는 forecast_source_name/forecast_source_url에 동시에 묶어 기록하십시오. 공식 발표만 있으면 source_type='공식'(title 한국어, original_title=\"\"), 뉴스만 있으면 source_type='뉴스'(title 한국어 번역, original_title 원어 원제목)로 기록하십시오.\n"
+        "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하십시오. summary는 모든 문장을 '~습니다/~입니다' 체로 작성하되, source_type='뉴스' 및 '공식+뉴스'는 PC 기준 최소 3줄~최대 5줄(180~450자, 최소 3문장)로 구체적 지표명·발표 기관·핵심 수치·배경을 빠뜨리지 않고 서술하고, source_type='공식'은 억지로 분량을 늘리지 말고 핵심 발표 사실만 간결히 정리하십시오. takeaway에는 '시사점:' 접두사 없이 과장·단정 표현을 배제한 1줄 경제 시사점('~습니다/~입니다' 체)을 작성하십시오.\n"
+        "5. 예상치(Consensus) 및 figures 조건부 작성 규칙: 전월·전년 대비 % 증감이나 금액·건수·지수·금리 등 실제 숫자로 된 정량 수치 발표일 때만 figures를 '실제 X · 예상 Y · 이전 Z' 순서로 작성하십시오(연설, 의사록, 인터뷰, 일반 정책 발언처럼 정량 지표 수치가 없는 발표는 반드시 figures=\"\"로 비워 두십시오). 후보 내 신뢰 언론 기사에 시장 예상치나 이전치가 명확히 확인되면 반드시 채우고 forecast_source_name과 forecast_source_url을 기록하십시오. 미확인 항목은 '—'로 표기하십시오.\n"
         "6. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
         "7. release_id는 '[COUNTRY]-[AGENCY]-[INDICATOR]-[YYYY-MM]' 또는 '-[DD]' 영문 대문자/숫자/하이픈 형식으로 고정하고, 배치 내 유효한 모든 발표를 빠짐없이 포함하십시오.\n"
         "8. 해당 기준에 맞는 신규 발표가 없으면 items를 []로 반환하십시오.\n\n"
@@ -1570,14 +1577,16 @@ def call_gemini_with_retry_and_fallback(
             )
             try:
                 with _wall_clock_timeout(wall_timeout):
+                    gen_config: dict[str, Any] = {
+                        "max_output_tokens": max_output_tokens,
+                    }
+                    if not model_name.startswith("gemma"):
+                        gen_config["thinking_level"] = "low"
                     create_kwargs: dict[str, Any] = {
                         "model": model_name,
                         "system_instruction": system_instruction,
                         "input": prompt,
-                        "generation_config": {
-                            "thinking_level": "low",
-                            "max_output_tokens": max_output_tokens,
-                        },
+                        "generation_config": gen_config,
                         "response_format": {
                             "type": "text",
                             "mime_type": "application/json",
@@ -1651,12 +1660,14 @@ def has_trusted_source(source_name: str, source_url: str) -> bool:
 
 
 def has_valid_actual_figure(figures: str) -> bool:
-    """Ensure the '실제' slot contains a concrete released value rather than a placeholder."""
+    """Ensure the '실제' slot contains a concrete numeric released value rather than text/placeholder."""
     match = re.search(r"실제\s*([^·]+)", str(figures or ""))
     if not match:
         return False
     actual_val = match.group(1).strip()
-    return actual_val not in ("", "-", "—", "–", "미집계", "N/A", "n/a", "없음", "미정")
+    if actual_val in ("", "-", "—", "–", "미집계", "N/A", "n/a", "없음", "미정"):
+        return False
+    return bool(re.search(r"\d", actual_val))
 
 
 def verify_live_source_url(url: str) -> bool:
@@ -1685,7 +1696,7 @@ def is_clean_macro_item(item: MacroBriefItem) -> bool:
         return False
     if not has_trusted_source(item.source_name, item.source_url):
         return False
-    if item.source_type == "공식" and not has_valid_actual_figure(item.figures):
+    if item.source_type in ("공식", "공식+뉴스") and item.figures.strip() and not has_valid_actual_figure(item.figures):
         return False
     if looks_like_preview_headline(item.title) and not has_valid_actual_figure(item.figures):
         return False
@@ -1927,12 +1938,16 @@ def _find_pending_forecast_items(
     lookback_days: int = 14,
     limit: int = 10,
 ) -> list[dict[str, str]]:
-    """Return up to `limit` recent consensus-eligible cards whose figures still lack a forecast."""
+    """Return up to `limit` recent quantitative consensus-eligible cards missing forecast and/or previous."""
     cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
     pending: list[dict[str, str]] = []
     for entry in index_items:
         figures = str(entry.get("figures", ""))
-        if "예상 —" not in figures and "예상 미집계" not in figures:
+        if not has_valid_actual_figure(figures):
+            continue
+        needs_forecast = "예상 —" in figures or "예상 미집계" in figures
+        needs_prev = "이전 —" in figures
+        if not (needs_forecast or needs_prev):
             continue
         if str(entry.get("date", "")) < cutoff_date:
             continue
@@ -1953,54 +1968,49 @@ def _find_pending_forecast_items(
 
 
 def _build_consensus_search_query(item: dict[str, str]) -> tuple[str, str]:
-    """Build a targeted free news search query (query, market) for a pending macro indicator."""
+    """Build a natural-language Google News RSS query (query, locale) without rigid YYYY-MM strings."""
     title = str(item.get("title", ""))
     country = str(item.get("country", "US"))
-    date_ym = str(item.get("date", ""))[:7]
     lowered = title.lower()
 
     if "실업수당" in title:
-        return f'"initial jobless claims" forecast OR expected {date_ym}', "en-US"
+        return '"initial jobless claims" (expected OR forecast OR consensus)', "hl=en-US&gl=US&ceid=US:en"
     if "jolts" in lowered or "구인건수" in title:
-        return f'"JOLTS" job openings forecast OR expected {date_ym}', "en-US"
+        return '"JOLTS" "job openings" (expected OR forecast OR consensus)', "hl=en-US&gl=US&ceid=US:en"
     if "생산자물가" in title or "ppi" in lowered:
-        return f'US "producer price index" OR PPI forecast OR expected {date_ym}', "en-US"
+        if country == "KR":
+            return "한국 생산자물가 (전월 대비 OR 전월비 OR 예상)", "hl=ko&gl=KR&ceid=KR:ko"
+        return 'US (PPI OR "producer price index") (expected OR forecast OR consensus)', "hl=en-US&gl=US&ceid=US:en"
     if "소비자물가" in title or "cpi" in lowered:
         if country == "KR":
-            return f'한국 소비자물가 예상 OR 전망 {date_ym}', "ko-KR"
-        return f'{country} CPI inflation forecast OR expected {date_ym}', "en-US"
+            return "한국 소비자물가 (예상 OR 전망 OR 전월)", "hl=ko&gl=KR&ceid=KR:ko"
+        return f"{country} CPI inflation (expected OR forecast OR consensus)", "hl=en-US&gl=US&ceid=US:en"
+    if "개인소득" in title:
+        return 'US "personal income" (expected OR forecast OR consensus)', "hl=en-US&gl=US&ceid=US:en"
     if "광의 실업률" in title or "u-6" in lowered or "실업률" in title:
-        return f'US unemployment rate forecast OR expected {date_ym}', "en-US"
+        return 'US "unemployment rate" (expected OR forecast OR consensus)', "hl=en-US&gl=US&ceid=US:en"
     if "주택착공" in title:
-        return f'US "housing starts" forecast OR expected {date_ym}', "en-US"
+        return 'US "housing starts" (expected OR forecast OR consensus)', "hl=en-US&gl=US&ceid=US:en"
     if "소매판매" in title:
-        return f'US "retail sales" forecast OR expected {date_ym}', "en-US"
+        return 'US "retail sales" (expected OR forecast OR consensus)', "hl=en-US&gl=US&ceid=US:en"
     if "소비자심리" in title or "미시간" in title:
-        return f'"University of Michigan" consumer sentiment forecast OR expected {date_ym}', "en-US"
+        return '"University of Michigan" "consumer sentiment" (expected OR forecast)', "hl=en-US&gl=US&ceid=US:en"
     if "연방기금금리" in title:
-        return f'"Federal Reserve" interest rate decision expected {date_ym}', "en-US"
+        return '"Federal Reserve" interest rate (expected OR forecast OR decision)', "hl=en-US&gl=US&ceid=US:en"
     if "한국은행" in title and "기준금리" in title:
-        return f'한국은행 기준금리 시장 예상 OR 동결 OR 인하 {date_ym}', "ko-KR"
+        return "한국은행 기준금리 (시장 예상 OR 동결 OR 인하)", "hl=ko&gl=KR&ceid=KR:ko"
     if "일본은행" in title or country == "JP":
-        return f'"Bank of Japan" rate decision OR inflation expected OR forecast {date_ym}', "en-US"
-    return f'{title} forecast OR consensus {date_ym}', "en-US"
-
-
-def _unwrap_bing_news_url(raw_url: str) -> str:
-    """Extract direct destination article URL from a Bing News RSS redirect URL."""
-    import urllib.parse
-
-    parsed = urlparse(raw_url)
-    qs = urllib.parse.parse_qs(parsed.query)
-    if "url" in qs and qs["url"]:
-        return qs["url"][0].strip()
-    return raw_url.strip()
+        return '"Bank of Japan" (rate OR inflation) (expected OR forecast)', "hl=en-US&gl=US&ceid=US:en"
+    return f"{title} (expected OR forecast OR consensus)", "hl=en-US&gl=US&ceid=US:en"
 
 
 def _extract_consensus_excerpt(article_url: str, fallback_snippet: str) -> str:
-    """Fetch public article text and extract sentences mentioning forecast/consensus figures."""
+    """Fetch public article text and extract sentences mentioning forecast/consensus/previous figures."""
     import html as html_lib
 
+    host = urlparse(article_url).netloc.lower()
+    if not article_url or host == "news.google.com" or host.endswith(".news.google.com"):
+        return fallback_snippet
     try:
         resp = requests.get(article_url, headers=HTTP_HEADERS, timeout=6)
         if not resp.ok or "text/html" not in resp.headers.get("Content-Type", "").lower():
@@ -2008,7 +2018,21 @@ def _extract_consensus_excerpt(article_url: str, fallback_snippet: str) -> str:
         body = re.sub(r"(?is)<(script|style|noscript|header|footer|nav).*?</\1>", " ", resp.text)
         text = html_lib.unescape(re.sub(r"<[^>]+>", " ", body))
         text = re.sub(r"\s+", " ", text).strip()
-        keywords = ("forecast", "expected", "consensus", "estimate", "polled", "economists", "예상", "전망", "컨센서스")
+        keywords = (
+            "forecast",
+            "expected",
+            "consensus",
+            "estimate",
+            "polled",
+            "economists",
+            "previously",
+            "prior",
+            "예상",
+            "전망",
+            "컨센서스",
+            "이전",
+            "전월",
+        )
         snippets: list[str] = []
         lowered = text.lower()
         for kw in keywords:
@@ -2029,7 +2053,7 @@ def _extract_consensus_excerpt(article_url: str, fallback_snippet: str) -> str:
 def fetch_consensus_evidence_for_pending(
     pending_items: list[dict[str, str]],
 ) -> list[dict[str, str]]:
-    """Collect free targeted news evidence (Bing News RSS + public article excerpts) for pending indicators."""
+    """Collect free targeted news evidence via Google News RSS (when:14d) for pending forecast/previous slots."""
     import urllib.parse
 
     trusted_hosts = (
@@ -2044,15 +2068,16 @@ def fetch_consensus_evidence_for_pending(
         "finance.yahoo.com",
         "tradingeconomics.com",
         "investing.com",
+        "apnews.com",
     )
     evidence: list[dict[str, str]] = []
     seen_urls: set[str] = set()
 
     for item in pending_items:
-        query, mkt = _build_consensus_search_query(item)
+        query, locale_params = _build_consensus_search_query(item)
         rss_url = (
-            f"https://www.bing.com/news/search?q={urllib.parse.quote(query)}"
-            f"&format=rss&mkt={mkt}"
+            f"https://news.google.com/rss/search?q={urllib.parse.quote(query + ' when:14d')}"
+            f"&{locale_params}"
         )
         added_for_item = 0
         try:
@@ -2061,23 +2086,23 @@ def fetch_consensus_evidence_for_pending(
                 continue
             root = ET.fromstring(resp.text)
             for title, link, raw_date, desc, src_pub, src_url in _extract_feed_entries(root):
-                direct_url = _unwrap_bing_news_url(link)
-                host = urlparse(direct_url).netloc.lower()
-                if not direct_url or direct_url in seen_urls:
+                if not link or link in seen_urls:
                     continue
-                if not any(host == dom or host.endswith(f".{dom}") for dom in trusted_hosts):
+                pub_host = urlparse(src_url).netloc.lower() if src_url else ""
+                if not pub_host or not any(
+                    pub_host == dom or pub_host.endswith(f".{dom}") for dom in trusted_hosts
+                ):
                     continue
                 clean_desc = re.sub(r"<[^>]+>", " ", desc)[:360].strip()
-                excerpt = _extract_consensus_excerpt(direct_url, clean_desc)
-                pub_name = normalize_publisher_name(src_pub or host, src_url or direct_url)
-                seen_urls.add(direct_url)
+                pub_name = normalize_publisher_name(src_pub or pub_host, src_url or link)
+                seen_urls.add(link)
                 evidence.append(
                     {
                         "target_release_id": item["id"],
                         "source_name": pub_name,
-                        "url": direct_url,
+                        "url": link,
                         "title": title,
-                        "excerpt": excerpt,
+                        "excerpt": clean_desc or title,
                     }
                 )
                 added_for_item += 1
@@ -2088,12 +2113,23 @@ def fetch_consensus_evidence_for_pending(
     return evidence
 
 
+def _count_missing_figure_slots(figures: str) -> int:
+    """Count how many of forecast ('예상') / previous ('이전') slots are still missing."""
+    text = str(figures or "")
+    missing = 0
+    if "예상 —" in text or "예상 미집계" in text:
+        missing += 1
+    if "이전 —" in text:
+        missing += 1
+    return missing
+
+
 def backfill_missing_forecasts(
     client: Any,
     index_items: list[dict[str, Any]],
     candidates: list[dict[str, str]],
 ) -> int:
-    """Backfill missing market consensus forecasts for recent core macro cards using free targeted news excerpts."""
+    """Backfill missing market consensus forecast and/or previous figures from trusted news evidence."""
     pending_items = _find_pending_forecast_items(index_items, lookback_days=14, limit=10)
     if not pending_items:
         return 0
@@ -2106,7 +2142,10 @@ def backfill_missing_forecasts(
             ),
             "url": str(cand.get("url", "")),
             "title": str(cand.get("title", "")),
-            "excerpt": str(cand.get("summary", ""))[:400],
+            "excerpt": _extract_consensus_excerpt(
+                str(cand.get("url", "")),
+                str(cand.get("summary", ""))[:400],
+            ),
         }
         for cand in candidates
         if str(cand.get("source_key", "")).startswith("RSS:")
@@ -2125,18 +2164,18 @@ def backfill_missing_forecasts(
         return 0
 
     system_instruction = (
-        "당신은 거시경제 지표의 시장 예상치(컨센서스)를 검증된 기사 본문 발췌에서 추출하는 "
-        "금융 데이터 에디터입니다. 제공된 기사 근거(excerpt)에 해당 발표의 시장 예상치(컨센서스)가 "
+        "당신은 거시경제 지표의 시장 예상치(컨센서스)와 이전 발표치를 검증된 신뢰 언론 기사에서 추출하는 "
+        "금융 데이터 에디터입니다. 제공된 기사 근거(title/excerpt)에 해당 발표의 예상치 또는 이전치가 "
         "명확히 숫자로 기재된 경우에만 업데이트를 반환하고, 근거가 부족하면 절대 추측하지 말고 생략하십시오."
     )
     prompt = (
-        "아래 '예상 —' 또는 '예상 미집계' 상태인 핵심 거시경제 지표 목록에 대해, 함께 제공된 "
-        "신뢰 언론 기사 근거 목록에서 해당 발표 시점의 시장 예상치(컨센서스)가 명확히 확인되는 항목만 "
+        "아래 '예상 —'(또는 '예상 미집계') 또는 '이전 —'이 비어 있는 핵심 거시경제 지표 목록에 대해, "
+        "함께 제공된 신뢰 언론 기사 근거 목록에서 예상치 또는 이전치가 명확히 확인되는 항목만 "
         "updated_figures('실제 X · 예상 Y · 이전 Z')와 해당 근거의 forecast_source_name, forecast_source_url을 반환하십시오.\n"
-        "- 제공된 기사 근거 목록에 없는 출처 URL이나 예상치 수치는 절대 지어내지 마십시오.\n"
-        "- 기존 figures의 '실제' 및 '이전' 수치는 한 글자도 바꾸지 말고, '예상 —' 또는 '예상 미집계' 부분만 확인된 예상치로 교체하십시오.\n"
-        "- 확인된 예상치가 없는 지표는 updates 배열에서 제외하십시오.\n\n"
-        f"예상치 보완 대기 목록 (최대 10건):\n{json.dumps(pending_items, ensure_ascii=False, indent=2)}\n\n"
+        "- 제공된 기사 근거 목록에 없는 출처 URL이나 수치는 절대 지어내지 마십시오.\n"
+        "- 기존 figures의 '실제' 수치는 한 글자도 바꾸지 말고, 확인된 '예상' 및/또는 '이전' 수치만 교체하십시오.\n"
+        "- 예상치나 이전치 중 최소 1개 이상 새로 확인되지 않은 지표는 updates 배열에서 제외하십시오.\n\n"
+        f"예상·이전치 보완 대기 목록 (최대 10건):\n{json.dumps(pending_items, ensure_ascii=False, indent=2)}\n\n"
         f"수집된 신뢰 언론 기사 근거 목록:\n{json.dumps(combined_evidence, ensure_ascii=False, indent=2)}\n"
     )
     print(
@@ -2178,7 +2217,8 @@ def backfill_missing_forecasts(
         target_entry = entries_by_id.get(upd.release_id)
         if not target_entry:
             continue
-        if "예상 —" in upd.updated_figures or "예상 미집계" in upd.updated_figures or "예상 " not in upd.updated_figures:
+        old_figures = str(target_entry.get("figures", ""))
+        if _count_missing_figure_slots(upd.updated_figures) >= _count_missing_figure_slots(old_figures):
             continue
         if upd.forecast_source_url not in candidate_urls and not has_trusted_source(
             upd.forecast_source_name,
@@ -2189,6 +2229,8 @@ def backfill_missing_forecasts(
         target_entry["figures"] = upd.updated_figures
         target_entry["forecast_source_name"] = clean_fc_source
         target_entry["forecast_source_url"] = upd.forecast_source_url
+        if target_entry.get("source_type") == "공식":
+            target_entry["source_type"] = "공식+뉴스"
         updated_count += 1
         print(
             f"[BACKFILL forecast] {upd.release_id} <- {clean_fc_source} ({upd.updated_figures})",

@@ -584,6 +584,39 @@ def is_foreign_edition_source(url: str, source_name: str, publisher_url: str = "
     return False
 
 
+def strip_publisher_suffix(title: str, source_name: str = "") -> str:
+    """Remove trailing Google News RSS publisher suffixes like ' - Reuters' or ' - Bloomberg.com'."""
+    cleaned = str(title or "").strip()
+    if not cleaned:
+        return cleaned
+    for sep in (" - ", " | ", " — ", " – "):
+        if sep in cleaned:
+            head, tail = cleaned.rsplit(sep, 1)
+            tail_s = tail.strip()
+            if not head.strip() or not tail_s:
+                continue
+            low_tail = tail_s.lower()
+            src_low = str(source_name or "").strip().lower()
+            is_known = (
+                (src_low and (low_tail == src_low or src_low in low_tail or low_tail in src_low))
+                or any(
+                    k in low_tail
+                    for k in (
+                        "reuters", "bloomberg", "financial times", "wsj", "wall street journal",
+                        "techcrunch", "the verge", "cnbc", "bbc", "cnn", "npr", "pbs", "dw",
+                        "france 24", "scmp", "south china morning post", "caixin", "xinhua",
+                        "cgtn", "nikkei", "nhk", "wired", "ars technica", "guardian", "verge",
+                        "tom's hardware", "ee times", "stat news", "fierce", "nature", "nejm",
+                        "연합뉴스", "전자신문", "zdnet", "kbs", ".com", ".co.kr", ".org", ".net",
+                    )
+                )
+            )
+            if is_known or (len(tail_s) <= 32 and len(tail_s.split()) <= 4 and sep == " - "):
+                cleaned = head.strip()
+                break
+    return cleaned
+
+
 def normalize_publisher_name(source_name: str, source_url: str = "") -> str:
     """Normalize foreign-script or regional publisher aliases into canonical outlet names."""
     cleaned = str(source_name or "").strip()
@@ -1543,7 +1576,7 @@ def build_prompt(
         "카드 압축 작성 및 출판 원칙 (Google Search 그라운딩 미사용):\n"
         "1. 아래 1차 선별을 통과한 후보 자료에 실제로 근거가 있는 KR/US/EU/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
         "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트 및 찌라시·미확인 루머·가십성 기사는 절대 포함하지 마십시오. tier3_media 미만 출처는 절대 포함하지 마십시오.\n"
-        "3. source_type, 공식+뉴스 통합 병합 및 원문 제목 병기 원칙: 공식 발표 후보와 신뢰 뉴스 후보가 동일한 지표나 발표(XXX)를 함께 다루는 경우, 절대 2장으로 중복 작성하지 말고 1장의 통합 카드로 병합하십시오. 이때 source_type='공식+뉴스'로 지정하고 공식 확정치(실제·이전)와 뉴스 예상치·배경을 교차 검증해 작성하며, 공식 기관은 source_name/source_url에, 교차 확인한 뉴스 기사는 forecast_source_name/forecast_source_url에 동시에 묶어 기록하십시오. 공식 발표만 있으면 source_type='공식'(title 한국어, original_title=\"\"), 뉴스만 있으면 source_type='뉴스'로 기록하십시오. tier2_wire 및 tier3_media의 외국어 뉴스 기사는('뉴스'·'공식+뉴스' 모두) 반드시 original_title에 원문 제목을 그대로 병기하고 한국어 원문 기사는 original_title=\"\"로 두십시오.\n"
+        "3. source_type, 공식+뉴스 통합 병합 및 원문 제목 병기 원칙: 공식 발표 후보와 신뢰 뉴스 후보가 동일한 지표나 발표(XXX)를 함께 다루는 경우, 절대 2장으로 중복 작성하지 말고 1장의 통합 카드로 병합하십시오. 이때 source_type='공식+뉴스'로 지정하고 공식 확정치(실제·이전)와 뉴스 예상치·배경을 교차 검증해 작성하며, 공식 기관은 source_name/source_url에, 교차 확인한 뉴스 기사는 forecast_source_name/forecast_source_url에 동시에 묶어 기록하십시오. 공식 발표만 있으면 source_type='공식'(title 한국어, original_title=\"\"), 뉴스만 있으면 source_type='뉴스'로 기록하십시오. tier2_wire 및 tier3_media의 외국어 뉴스 기사는('뉴스'·'공식+뉴스' 모두) 반드시 original_title에 원문 제목을 그대로 병기하되, ' - Reuters', ' - Bloomberg.com' 같은 언론사 접미사는 절대 포함하지 마십시오(한국어 원문 기사는 original_title=\"\").\n"
         "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하십시오. summary는 모든 문장을 '~습니다/~입니다' 체로 작성하되, source_type='뉴스' 및 '공식+뉴스'는 PC 기준 최소 3줄~최대 5줄(180~450자, 최소 3문장)로 구체적 지표명·발표 기관·핵심 수치·배경을 빠뜨리지 않고 서술하고, source_type='공식'은 억지로 분량을 늘리지 말고 핵심 발표 사실만 간결히 정리하십시오. takeaway에는 '시사점:' 접두사 없이 과장·단정 표현을 배제한 1줄 경제 시사점('~습니다/~입니다' 체)을 작성하십시오.\n"
         "5. 예상치(Consensus) 및 figures 조건부 작성 규칙: 전월·전년 대비 % 증감이나 금액·건수·지수·금리 등 실제 숫자로 된 정량 수치 발표일 때만 figures를 '실제 X · 예상 Y · 이전 Z' 순서로 작성하십시오(연설, 의사록, 인터뷰, 일반 정책 발언처럼 정량 지표 수치가 없는 발표는 반드시 figures=\"\"로 비워 두십시오). 후보 내 신뢰 언론 기사에 시장 예상치나 이전치가 명확히 확인되면 반드시 채우고 forecast_source_name과 forecast_source_url을 기록하십시오. 미확인 항목은 '—'로 표기하십시오.\n"
         "6. impact 판정: 성장 호조·물가 둔화·완화적 여건 등 경제/시장에 긍정적이면 'positive', 인플레이션 쇼크·경기 위축·고용 급랭·긴축 충격 등 부정적이면 'negative', 예상 부합·혼조·단순 구조 지표는 'neutral'로 분류하십시오.\n"
@@ -2538,7 +2571,7 @@ def main(argv: list[str] | None = None) -> int:
         entry_payload: dict[str, Any] = {
             "id": item.release_id,
             "title": item.title,
-            "original_title": item.original_title,
+            "original_title": strip_publisher_suffix(item.original_title, item.source_name),
             "date": item.published_date,
             "country": item.country,
             "source_type": item.source_type,

@@ -542,6 +542,21 @@
       "original_title": ""
     },
     {
+      "id": "US-FRED-SAHMREALTIME-2026-11",
+      "title": "미국 삼 법칙(Sahm Rule) 경기침체 지표",
+      "original_title": "",
+      "date": "2026-12-04",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "고용",
+      "impact": "neutral",
+      "figures": "실제 -0.03 · 예상 — · 이전 0.0",
+      "summary": "세인트루이스 연방준비은행(FRED)이 발표한 2026년 11월 기준 미국 삼 법칙(Sahm Rule) 실시간 경기침체 지표는 -0.03을 기록했습니다. 이는 직전치인 0.0에서 소폭 하락한 수치입니다. 해당 지표는 통상 0.50 이상을 기록할 때 경기침체 진입 신호로 해석되는데, 현재는 기준선을 크게 밑돌고 있습니다.",
+      "takeaway": "노동시장 기반 경기침체 경고 신호는 나타나지 않았으나, 향후 고용 지표 추이를 지속적으로 점검할 필요가 있습니다.",
+      "source_name": "FRED / US Official",
+      "source_url": "https://fred.stlouisfed.org/series/SAHMREALTIME"
+    },
+    {
       "id": "US-FRED-PAYEMS-2026-12",
       "title": "미국 비농업 부문 취업자수 (Non-Farm Payrolls)",
       "date": "2026-12-04",

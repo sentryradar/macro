@@ -40,7 +40,9 @@ DEFAULT_DRAFT_MODEL_CHAIN: tuple[str, ...] = (
 )
 TRIAGE_CHUNK_SIZE = 80
 DRAFT_MEGA_BATCH_SIZE = 35
+DRAFT_GEMMA_BATCH_SIZE = 5
 MIN_CALL_INTERVAL_SECONDS = 13.0
+GEMMA_BACKFILL_CALL_INTERVAL_SECONDS = 65.0
 MAX_RUN_SECONDS = 780
 
 _LAST_MODEL_CALL_AT: dict[str, float] = {}
@@ -841,6 +843,20 @@ def _month_bounds(target_month: str) -> tuple[str, str]:
     return start, end
 
 
+def _month_5day_windows(target_month: str) -> list[tuple[str, str]]:
+    """Split YYYY-MM into 6 five-day windows to avoid Google News RSS 100-item cap."""
+    start, next_month = _month_bounds(target_month)
+    ym = start[:7]
+    return [
+        (f"{ym}-01", f"{ym}-06"),
+        (f"{ym}-06", f"{ym}-11"),
+        (f"{ym}-11", f"{ym}-16"),
+        (f"{ym}-16", f"{ym}-21"),
+        (f"{ym}-21", f"{ym}-26"),
+        (f"{ym}-26", next_month),
+    ]
+
+
 def fetch_fred_candidates(
     cutoff_dt: datetime,
     seen_sources: dict[str, Any],
@@ -1366,52 +1382,62 @@ def fetch_month_google_news_candidates(
     target_month: str,
     seen_sources: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Query Google News date-range RSS for historical YYYY-MM macro backfill."""
-    start_str, end_str = _month_bounds(target_month)
-    queries: list[tuple[str, str, str, str]] = [
-        ("KR", "Google News KR Macro", f"(한국은행 OR 기준금리 OR 소비자물가 OR 수출 OR GDP) (site:www.yna.co.kr OR site:bok.or.kr) after:{start_str} before:{end_str}", "hl=ko&gl=KR&ceid=KR:ko"),
-        ("US", "Google News US Macro", f"(Fed OR FOMC OR CPI OR PCE OR payrolls OR GDP) (site:reuters.com OR site:cnbc.com OR site:bls.gov OR site:bea.gov) after:{start_str} before:{end_str}", "hl=en-US&gl=US&ceid=US:en"),
-        ("EU", "Google News EU Macro", f"(ECB OR Eurostat OR inflation OR GDP OR Leitzins) (site:ecb.europa.eu OR site:euronews.com OR site:tagesschau.de OR site:lemonde.fr OR site:cnbc.com) after:{start_str} before:{end_str}", "hl=en-US&gl=US&ceid=US:en"),
-        ("JP", "Google News JP Macro", f"(BOJ OR 日銀 OR 消費者物価 OR GDP) (site:boj.or.jp OR site:nhk.or.jp OR site:japantimes.co.jp OR site:cnbc.com) after:{start_str} before:{end_str}", "hl=ja&gl=JP&ceid=JP:ja"),
-        ("CN", "Google News CN Macro", f"(PBOC OR CPI OR PMI OR GDP OR 央行 OR 通胀) (site:scmp.com OR site:ftchinese.com OR site:caixin.com OR site:cnbc.com) after:{start_str} before:{end_str}", "hl=zh-CN&gl=CN&ceid=CN:zh-Hans"),
-    ]
+    """Query Google News 5-day date-range RSS windows for historical YYYY-MM macro backfill."""
     import urllib.parse
+
+    windows = _month_5day_windows(target_month)
+    base_queries: list[tuple[str, str, str, str]] = [
+        ("KR", "Google News KR Macro", "(한국은행 OR 기준금리 OR 소비자물가 OR 수출 OR GDP) (site:www.yna.co.kr OR site:bok.or.kr)", "hl=ko&gl=KR&ceid=KR:ko"),
+        ("US", "Google News US Macro", "(Fed OR FOMC OR CPI OR PCE OR payrolls OR GDP) (site:reuters.com OR site:cnbc.com OR site:bls.gov OR site:bea.gov)", "hl=en-US&gl=US&ceid=US:en"),
+        ("EU", "Google News EU Macro", "(ECB OR Eurostat OR inflation OR GDP OR Leitzins) (site:ecb.europa.eu OR site:euronews.com OR site:tagesschau.de OR site:lemonde.fr OR site:cnbc.com)", "hl=en-US&gl=US&ceid=US:en"),
+        ("JP", "Google News JP Macro", "(BOJ OR 日銀 OR 消費者物価 OR GDP) (site:boj.or.jp OR site:nhk.or.jp OR site:japantimes.co.jp OR site:cnbc.com)", "hl=ja&gl=JP&ceid=JP:ja"),
+        ("CN", "Google News CN Macro", "(PBOC OR CPI OR PMI OR GDP OR 央行 OR 通胀) (site:scmp.com OR site:caixin.com OR site:cnbc.com)", "hl=zh-CN&gl=CN&ceid=CN:zh-Hans"),
+    ]
     candidates: list[dict[str, str]] = []
-    for c_code, agency, q, locale in queries:
+    batch_links: set[str] = set()
+    for c_code, agency, base_q, locale in base_queries:
         if target_country != "ALL" and c_code != target_country:
             continue
-        url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&{locale}"
-        try:
-            resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
-            if not resp.ok:
+        for w_start, w_end in windows:
+            q = f"{base_q} after:{w_start} before:{w_end}"
+            url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&{locale}"
+            try:
+                time.sleep(1.2)
+                resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
+                if resp.status_code == 503:
+                    time.sleep(3.0)
+                    resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
+                if not resp.ok:
+                    print(f"[Backfill] {c_code} {w_start}..{w_end}: HTTP {resp.status_code}", flush=True)
+                    continue
+                root = ET.fromstring(resp.text)
+                for title, link, raw_date, desc, src_pub, src_url in _extract_feed_entries(root):
+                    if not title or not link or link in batch_links or not looks_like_macro_headline(title):
+                        continue
+                    pub_dt = parse_rss_pubdate(raw_date)
+                    pub_iso = pub_dt.strftime("%Y-%m-%d") if pub_dt else w_start
+                    if not pub_iso.startswith(target_month):
+                        continue
+                    source_key = f"RSS:{link}"
+                    if source_key in seen_sources:
+                        continue
+                    batch_links.add(link)
+                    clean_desc = re.sub(r"<[^>]+>", " ", desc)[:280].strip()
+                    candidates.append(
+                        {
+                            "source_key": source_key,
+                            "country": c_code,
+                            "agency": normalize_publisher_name(src_pub if src_pub else agency, src_url if src_url else link),
+                            "publisher_url": src_url,
+                            "title": title,
+                            "url": link,
+                            "published_date": pub_iso,
+                            "summary": clean_desc or title,
+                        }
+                    )
+            except (requests.RequestException, ET.ParseError):
                 continue
-            root = ET.fromstring(resp.text)
-            for title, link, raw_date, desc, src_pub, src_url in _extract_feed_entries(root):
-                if not title or not link or not looks_like_macro_headline(title):
-                    continue
-                pub_dt = parse_rss_pubdate(raw_date)
-                pub_iso = pub_dt.strftime("%Y-%m-%d") if pub_dt else f"{target_month}-15"
-                if not pub_iso.startswith(target_month):
-                    continue
-                source_key = f"RSS:{link}"
-                if source_key in seen_sources:
-                    continue
-                clean_desc = re.sub(r"<[^>]+>", " ", desc)[:280].strip()
-                candidates.append(
-                    {
-                        "source_key": source_key,
-                        "country": c_code,
-                        "agency": normalize_publisher_name(src_pub if src_pub else agency, src_url if src_url else link),
-                        "publisher_url": src_url,
-                        "title": title,
-                        "url": link,
-                        "published_date": pub_iso,
-                        "summary": clean_desc or title,
-                    }
-                )
-        except (requests.RequestException, ET.ParseError):
-            continue
-    print(f"[Backfill] Google News {target_month}: {len(candidates)} candidate(s)", flush=True)
+    print(f"[Backfill] Google News {target_month} (6x5d): {len(candidates)} candidate(s)", flush=True)
     return candidates
 
 
@@ -1704,6 +1730,7 @@ def call_gemini_with_retry_and_fallback(
     models: list[str] | None = None,
     max_output_tokens: int = 8192,
     use_google_search: bool = False,
+    gemma_min_interval: float | None = None,
 ) -> tuple[str, str]:
     """Call Gemini across ordered fallback models with RPD circuit-breaking and RPM pacing."""
     model_chain = models if models is not None else resolve_model_chain()
@@ -1715,8 +1742,13 @@ def call_gemini_with_retry_and_fallback(
     for model_name in model_chain:
         max_attempts = 3
         rpm_retried = False
+        pace_interval = (
+            gemma_min_interval
+            if (gemma_min_interval is not None and model_name.startswith("gemma"))
+            else MIN_CALL_INTERVAL_SECONDS
+        )
         for attempt in range(1, max_attempts + 1):
-            _pace_model_call(model_name)
+            _pace_model_call(model_name, min_interval=pace_interval)
             print(
                 f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
                 flush=True,
@@ -1976,20 +2008,26 @@ def request_gemini_macro_items(
     used_model = "none"
     quota_exhausted = False
 
+    is_gemma_backfill = bool((backfill_mode or target_month) and resolve_model_chain()[0].startswith("gemma"))
+    batch_size = DRAFT_GEMMA_BATCH_SIZE if is_gemma_backfill else DRAFT_MEGA_BATCH_SIZE
+    gemma_interval = GEMMA_BACKFILL_CALL_INTERVAL_SECONDS if is_gemma_backfill else None
+
     daily_context = fetch_daily_market_context(target_country)
-    total_chunks = (len(selected_candidates) + DRAFT_MEGA_BATCH_SIZE - 1) // DRAFT_MEGA_BATCH_SIZE
+    total_chunks = (len(selected_candidates) + batch_size - 1) // batch_size
     run_start = time.monotonic()
-    budget_sec = 1320 if backfill_mode else MAX_RUN_SECONDS
+    budget_sec = 2100 if is_gemma_backfill else (1320 if backfill_mode else MAX_RUN_SECONDS)
 
     for chunk_idx in range(total_chunks):
         if time.monotonic() - run_start > budget_sec:
             print("[Budget] Time budget reached; saving items collected so far", flush=True)
             break
         chunk = selected_candidates[
-            chunk_idx * DRAFT_MEGA_BATCH_SIZE : (chunk_idx + 1) * DRAFT_MEGA_BATCH_SIZE
+            chunk_idx * batch_size : (chunk_idx + 1) * batch_size
         ]
+        if is_gemma_backfill:
+            chunk = [dict(c, summary=str(c.get("summary", ""))[:800]) for c in chunk]
         print(
-            f"[Draft] Stage 2 unified mega-batch {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
+            f"[Draft] Stage 2 batch {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates, gemma_safe={is_gemma_backfill})",
             flush=True,
         )
         try:
@@ -2005,6 +2043,7 @@ def request_gemini_macro_items(
                 ),
                 schema=schema,
                 max_output_tokens=8192,
+                gemma_min_interval=gemma_interval,
             )
         except QuotaExhaustedError as exc:
             print(f"[CircuitBreaker] Stage 2 halted: {exc}", flush=True)

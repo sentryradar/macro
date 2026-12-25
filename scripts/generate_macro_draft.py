@@ -467,19 +467,26 @@ MACRO_TIER2_WIRE_MARKERS: tuple[str, ...] = (
     "ft.com",
     "ap news",
     "associated press",
+    "afp",
+    "agence france-presse",
     "nikkei",
     "닛케이",
     "yonhap",
     "연합뉴스",
     "yna.co.kr",
-    "nhk",
 )
 
 MACRO_TIER3_MEDIA_MARKERS: tuple[str, ...] = (
     "cnbc",
     "marketwatch",
+    "barron's",
+    "barrons",
+    "the economist",
+    "economist.com",
+    "handelsblatt",
     "japan times",
     "japantimes",
+    "nhk",
     "scmp",
     "south china morning post",
     "euronews",
@@ -494,6 +501,11 @@ MACRO_TIER3_MEDIA_MARKERS: tuple[str, ...] = (
     "npr",
     "pbs",
     "kbs",
+    "한국경제",
+    "hankyung",
+    "매일경제",
+    "mk.co.kr",
+    "maeil business",
     "dw.com",
     "deutsche welle",
     "france 24",
@@ -584,6 +596,44 @@ def is_foreign_edition_source(url: str, source_name: str, publisher_url: str = "
             if any(marker in path for marker in FOREIGN_EDITION_PATH_MARKERS):
                 return True
     return False
+
+
+OFFICIAL_COMPANY_NAME_RULES: tuple[tuple[str, str], ...] = (
+    (r"(?<![A-Za-z])(?:Nvidia|nVidia)(?![A-Za-z])", "NVIDIA"),
+    (r"(?<![A-Za-z])ARM\s+Holdings(?![A-Za-z])", "Arm"),
+    (r"(?<![A-Za-z])ARM(?![A-Za-z])", "Arm"),
+    (r"(?<![A-Za-z])Open\s+AI(?![A-Za-z])", "OpenAI"),
+    (r"(?<![A-Za-z])Deepseek(?![A-Za-z])", "DeepSeek"),
+    (r"씨어스테크놀로지", "씨어스"),
+    (r"현대차그룹", "현대자동차그룹"),
+    (r"(?<![A-Za-z])Lunit(?![A-Za-z])", "루닛"),
+    (r"(?<![A-Za-z])(?:VUNO|Vuno)(?![A-Za-z])", "뷰노"),
+    (r"(?<![A-Za-z])AITRICS(?![A-Za-z])", "에이아이트릭스"),
+    (r"(?<![A-Za-z])Sky\s*Labs(?![A-Za-z])", "스카이랩스"),
+    (r"(?<![A-Za-z])Fanuc(?![A-Za-z])", "FANUC"),
+    (r"(?<![A-Za-z])Kuka(?![A-Za-z])", "KUKA"),
+    (r"(?<![A-Za-z])(?:Ubtech|UBTech)(?![A-Za-z])", "UBTECH"),
+    (r"(?<![A-Za-z])Dji(?![A-Za-z])", "DJI"),
+    (r"(?<![A-Za-z])Viz\s+AI(?![A-Za-z])", "Viz.ai"),
+    (r"(?<![A-Za-z])Qure\s+AI(?![A-Za-z])", "Qure.ai"),
+    (r"(?<![A-Za-z])Pony\s+AI(?![A-Za-z])", "Pony.ai"),
+    (r"(?<![A-Za-z])Path\s+AI(?![A-Za-z])", "PathAI"),
+    (r"(?<![A-Za-z])Concert\s+AI(?![A-Za-z])", "ConcertAI"),
+    (r"(?<![A-Za-z])Heartflow(?![A-Za-z])", "HeartFlow"),
+    (r"(?<![A-Za-z])Schrodinger(?![A-Za-z])", "Schrödinger"),
+    (r"(?<![A-Za-z])Generate\s+Biomedicines(?![A-Za-z])", "Generate:Biomedicines"),
+    (r"(?<![A-Za-z])InSilico\s+Medicine(?![A-Za-z])", "Insilico Medicine"),
+)
+
+
+def normalize_official_company_names(text: str) -> str:
+    """Enforce official canonical company names across generated Korean copy."""
+    out = str(text or "")
+    if not out:
+        return out
+    for pattern, replacement in OFFICIAL_COMPANY_NAME_RULES:
+        out = re.sub(pattern, replacement, out)
+    return out
 
 
 def is_korean_news_source(source_name: str, source_url: str = "") -> bool:
@@ -1615,6 +1665,7 @@ def build_prompt(
         "- 중국(CN): 국가통계국(NBS), 인민은행(PBOC — 익일물 역레포 금리 및 LPR), 해관총서(GACC), RatingDog China PMI(구 차이신 PMI)\n"
         "- 유럽(EU): 유럽중앙은행(ECB), 유럽통계청(Eurostat)\n\n"
         "문체·어조 강제 통일 규칙 (어느 모델로 실행되든 반드시 준수):\n"
+        "- 기업·기관명은 반드시 공식 사명 표기(NVIDIA, Arm, OpenAI, DeepSeek, TSMC, ASML, 삼성전자, SK하이닉스, 현대자동차그룹 등)를 따르십시오.\n"
         "- summary와 takeaway의 모든 문장은 예외 없이 정중한 격식체('~습니다.', '~입니다.')로만 종결하십시오.\n"
         "- 평서체('~다.', '~했다.', '~된다.', '~있다.'), 개조식('~함', '~임'), 해요체('~요.'), 감정적 과장 수식어는 절대 사용하지 마십시오.\n"
         "- 단정적·과장된 평가 금지: 단일 지표나 초기 속보치만으로 '경기 침체가 확정되었다', '금리 인하가 확실하다' 같은 단정 표현을 쓰지 말고, 발표 수치·시장 예상 대비 차이·정책 경로에 대한 객관적 사실만 서술하십시오.\n"
@@ -2606,8 +2657,9 @@ def main(argv: list[str] | None = None) -> int:
     now_iso = datetime.now(timezone.utc).isoformat()
 
     for item in macro_items:
-        item.summary = enforce_formal_korean_style(item.summary)
-        item.takeaway = enforce_formal_korean_style(item.takeaway)
+        item.title = normalize_official_company_names(item.title)
+        item.summary = normalize_official_company_names(enforce_formal_korean_style(item.summary))
+        item.takeaway = normalize_official_company_names(enforce_formal_korean_style(item.takeaway))
         if item.release_id in reported_map or item.release_id in existing_ids:
             print(f"[SKIP duplicate id] {item.release_id}")
             continue

@@ -1343,11 +1343,10 @@ def fetch_rss_candidates(
         ("JP", "NHK 경제", "https://www3.nhk.or.jp/rss/news/cat5.xml", True),
         ("JP", "The Japan Times", "https://www.japantimes.co.jp/feed/", True),
         ("CN", "SCMP China Economy", "https://www.scmp.com/rss/92/feed", True),
-        ("CN", "FT Chinese", "https://www.ftchinese.com/rss/feed", True),
         (
             "CN",
             "Google News China Macro (zh-CN)",
-            "https://news.google.com/rss/search?q=(%E4%B8%AD%E5%9B%BD%E7%BB%8F%E6%B5%8E+OR+CPI+OR+PMI+OR+GDP+OR+%E5%A4%AE%E8%A1%8C+OR+LPR)+(site:reuters.com+OR+site:caixin.com+OR+site:ftchinese.com+OR+site:stats.gov.cn+OR+site:pbc.gov.cn)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+            "https://news.google.com/rss/search?q=(%E4%B8%AD%E5%9B%BD%E7%BB%8F%E6%B5%8E+OR+CPI+OR+PMI+OR+GDP+OR+%E5%A4%AE%E8%A1%8C+OR+LPR)+(site:reuters.com+OR+site:caixin.com+OR+site:stats.gov.cn+OR+site:pbc.gov.cn)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
             True,
         ),
         ("EU", "Tagesschau Wirtschaft", "https://www.tagesschau.de/wirtschaft/index~rss2.xml", True),

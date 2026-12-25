@@ -12,7 +12,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Iterator, Literal
@@ -921,24 +921,66 @@ def _month_bounds(target_month: str) -> tuple[str, str]:
     return start, end
 
 
+def _date_range_5day_windows(start_date: str, end_date: str) -> list[tuple[str, str]]:
+    """Split inclusive YYYY-MM-DD range into 5-day [cur, nxt) windows for Google News RSS."""
+    start_d = date.fromisoformat(start_date)
+    end_excl = date.fromisoformat(end_date) + timedelta(days=1)
+    windows: list[tuple[str, str]] = []
+    cur = start_d
+    while cur < end_excl:
+        nxt = min(cur + timedelta(days=5), end_excl)
+        windows.append((cur.isoformat(), nxt.isoformat()))
+        cur = nxt
+    return windows
+
+
 def _month_5day_windows(target_month: str) -> list[tuple[str, str]]:
     """Split YYYY-MM into 6 five-day windows to avoid Google News RSS 100-item cap."""
-    start, next_month = _month_bounds(target_month)
-    ym = start[:7]
-    return [
-        (f"{ym}-01", f"{ym}-06"),
-        (f"{ym}-06", f"{ym}-11"),
-        (f"{ym}-11", f"{ym}-16"),
-        (f"{ym}-16", f"{ym}-21"),
-        (f"{ym}-21", f"{ym}-26"),
-        (f"{ym}-26", next_month),
-    ]
+    start_s, next_month_s = _month_bounds(target_month)
+    end_s = (date.fromisoformat(next_month_s) - timedelta(days=1)).isoformat()
+    return _date_range_5day_windows(start_s, end_s)
+
+
+def _validate_and_normalize_range(
+    start_date: str,
+    end_date: str,
+    target_month: str,
+    today_utc: date,
+) -> tuple[str, str]:
+    """Validate and normalize inclusive backfill date range."""
+    s_raw = start_date.strip()
+    e_raw = end_date.strip()
+    if s_raw or e_raw:
+        if not s_raw or not e_raw:
+            raise ValueError("Both --start-date and --end-date must be provided together.")
+        start_d = date.fromisoformat(s_raw)
+        end_d = date.fromisoformat(e_raw)
+        if start_d > end_d:
+            raise ValueError(f"start_date ({s_raw}) must be <= end_date ({e_raw}).")
+        if end_d > today_utc:
+            print(f"[Range] Clamping end_date {end_d.isoformat()} -> {today_utc.isoformat()}", flush=True)
+            end_d = today_utc
+        span_days = (end_d - start_d).days + 1
+        if span_days > 60:
+            print(
+                f"[Range Warning] {span_days} days requested (>60d); run may stop at budget_sec and resume on re-run.",
+                flush=True,
+            )
+        return start_d.isoformat(), end_d.isoformat()
+    if target_month:
+        s_str, next_m_str = _month_bounds(target_month)
+        end_d = min(date.fromisoformat(next_m_str) - timedelta(days=1), today_utc)
+        return s_str, end_d.isoformat()
+    return "", ""
 
 
 def fetch_fred_candidates(
     cutoff_dt: datetime,
     seen_sources: dict[str, Any],
     target_month: str = "",
+    start_date: str = "",
+    end_date: str = "",
+    ignore_seen_cache: bool = False,
 ) -> list[dict[str, str]]:
     """Query FRED official API for recently updated US macro release series."""
     fred_key = os.getenv("FRED_API_KEY", "").strip()
@@ -946,7 +988,12 @@ def fetch_fred_candidates(
         return []
     candidates: list[dict[str, str]] = []
     cutoff_str = cutoff_dt.strftime("%Y-%m-%d")
-    month_start, month_end = _month_bounds(target_month) if target_month else ("", "")
+    is_range = bool((start_date and end_date) or target_month)
+    range_start, range_end = (
+        (start_date, end_date)
+        if (start_date and end_date)
+        else (_month_bounds(target_month) if target_month else ("", ""))
+    )
     for series_id, label in FRED_TRIGGER_SERIES:
         try:
             params: dict[str, Any] = {
@@ -956,9 +1003,9 @@ def fetch_fred_candidates(
                 "sort_order": "desc",
                 "limit": 2,
             }
-            if target_month:
-                params["observation_start"] = month_start
-                params["observation_end"] = month_end
+            if is_range:
+                params["observation_start"] = range_start
+                params["observation_end"] = range_end
             resp = requests.get(
                 "https://api.stlouisfed.org/fred/series/observations",
                 params=params,
@@ -975,13 +1022,16 @@ def fetch_fred_candidates(
             value = str(latest.get("value", ""))
             if not obs_date or value == ".":
                 continue
-            if target_month:
+            if start_date and end_date:
+                if obs_date < start_date or obs_date > end_date:
+                    continue
+            elif target_month:
                 if not obs_date.startswith(target_month):
                     continue
             elif realtime_start and realtime_start < cutoff_str and obs_date < cutoff_str:
                 continue
             source_key = f"FRED:{series_id}:{obs_date}"
-            if source_key in seen_sources:
+            if not ignore_seen_cache and source_key in seen_sources:
                 continue
             prev_val = str(obs[1].get("value", "")) if len(obs) > 1 else "N/A"
             candidates.append(
@@ -991,7 +1041,7 @@ def fetch_fred_candidates(
                     "agency": "FRED / US Official",
                     "title": f"{label} ({series_id})",
                     "url": f"https://fred.stlouisfed.org/series/{series_id}",
-                    "published_date": obs_date if target_month else (realtime_start or obs_date),
+                    "published_date": obs_date if is_range else (realtime_start or obs_date),
                     "summary": f"최신 관측치={value} (기준일 {obs_date}), 직전치={prev_val}",
                 }
             )
@@ -1458,11 +1508,18 @@ def fetch_month_google_news_candidates(
     target_country: str,
     target_month: str,
     seen_sources: dict[str, Any],
+    start_date: str = "",
+    end_date: str = "",
+    ignore_seen_cache: bool = False,
 ) -> list[dict[str, str]]:
-    """Query Google News 5-day date-range RSS windows for historical YYYY-MM macro backfill."""
+    """Query Google News 5-day date-range RSS windows for historical macro backfill."""
     import urllib.parse
 
-    windows = _month_5day_windows(target_month)
+    windows = (
+        _date_range_5day_windows(start_date, end_date)
+        if (start_date and end_date)
+        else _month_5day_windows(target_month)
+    )
     base_queries: list[tuple[str, str, str, str]] = [
         ("KR", "Google News KR Macro", "(한국은행 OR 기준금리 OR 소비자물가 OR 수출 OR GDP) (site:www.yna.co.kr OR site:bok.or.kr)", "hl=ko&gl=KR&ceid=KR:ko"),
         ("US", "Google News US Macro", "(Fed OR FOMC OR CPI OR PCE OR payrolls OR GDP) (site:reuters.com OR site:cnbc.com OR site:bls.gov OR site:bea.gov)", "hl=en-US&gl=US&ceid=US:en"),
@@ -1493,10 +1550,13 @@ def fetch_month_google_news_candidates(
                         continue
                     pub_dt = parse_rss_pubdate(raw_date)
                     pub_iso = pub_dt.strftime("%Y-%m-%d") if pub_dt else w_start
-                    if not pub_iso.startswith(target_month):
+                    if start_date and end_date:
+                        if pub_iso < start_date or pub_iso > end_date:
+                            continue
+                    elif not pub_iso.startswith(target_month):
                         continue
                     source_key = f"RSS:{link}"
-                    if source_key in seen_sources:
+                    if not ignore_seen_cache and source_key in seen_sources:
                         continue
                     batch_links.add(link)
                     clean_desc = re.sub(r"<[^>]+>", " ", desc)[:280].strip()
@@ -1523,14 +1583,36 @@ def collect_macro_candidates(
     lookback_days: int,
     seen_sources: dict[str, Any],
     target_month: str = "",
+    start_date: str = "",
+    end_date: str = "",
+    ignore_seen_cache: bool = False,
 ) -> dict[str, list[dict[str, str]]]:
     """Collect unseen macro candidates strictly grouped into KR, US, EU, JP, and CN."""
     cutoff_dt = datetime.now(timezone.utc) - timedelta(days=lookback_days)
     raw_candidates: list[dict[str, str]] = []
+    is_range_mode = bool((start_date and end_date) or target_month)
     if target_country in ("ALL", "US"):
-        raw_candidates.extend(fetch_fred_candidates(cutoff_dt, seen_sources, target_month=target_month))
-    if target_month:
-        raw_candidates.extend(fetch_month_google_news_candidates(target_country, target_month, seen_sources))
+        raw_candidates.extend(
+            fetch_fred_candidates(
+                cutoff_dt,
+                seen_sources,
+                target_month=target_month,
+                start_date=start_date,
+                end_date=end_date,
+                ignore_seen_cache=ignore_seen_cache,
+            )
+        )
+    if is_range_mode:
+        raw_candidates.extend(
+            fetch_month_google_news_candidates(
+                target_country,
+                target_month,
+                seen_sources,
+                start_date=start_date,
+                end_date=end_date,
+                ignore_seen_cache=ignore_seen_cache,
+            )
+        )
     else:
         if target_country in ("ALL", "KR"):
             raw_candidates.extend(fetch_ecos_candidates(cutoff_dt, seen_sources))
@@ -1538,6 +1620,12 @@ def collect_macro_candidates(
         if target_country in ("ALL", "JP"):
             raw_candidates.extend(fetch_estat_candidates(cutoff_dt, seen_sources))
         raw_candidates.extend(fetch_rss_candidates(target_country, cutoff_dt, seen_sources))
+    if start_date and end_date:
+        raw_candidates = [
+            c
+            for c in raw_candidates
+            if start_date <= str(c.get("published_date", ""))[:10] <= end_date
+        ]
     return group_candidates_by_country(raw_candidates, target_country)
 
 
@@ -1640,6 +1728,8 @@ def build_prompt(
     candidates: list[dict[str, str]],
     daily_context: str,
     target_month: str = "",
+    start_date: str = "",
+    end_date: str = "",
 ) -> str:
     """Build strict grounded Stage 2 prompt for unified mega-batch macro briefings."""
     country_scope = (
@@ -1648,7 +1738,12 @@ def build_prompt(
         else f"{target_country} ({COUNTRY_LABELS[target_country]})"
     )
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if target_month:
+    if start_date and end_date:
+        period_line = (
+            f"오늘 날짜(UTC): {today_utc}. 일회성 기간 백필 대상 기간: {start_date} ~ {end_date} "
+            "(일회성 기간 백필 모드이므로 오늘 날짜가 아닌 해당 기간의 후보를 모두 정상 평가하십시오.).\n"
+        )
+    elif target_month:
         start_str, next_month_str = _month_bounds(target_month)
         end_dt = datetime.strptime(next_month_str, "%Y-%m-%d") - timedelta(days=1)
         end_str = end_dt.strftime("%Y-%m-%d")
@@ -2073,7 +2168,9 @@ def request_gemini_macro_items(
     lookback_days: int,
     backfill_mode: bool = False,
     target_month: str = "",
-) -> tuple[list[MacroBriefItem], str, bool]:
+    start_date: str = "",
+    end_date: str = "",
+) -> tuple[list[MacroBriefItem], str, bool, set[str], set[str], int]:
     """Stage 2: Call Gemini fallback chain in unified multi-country mega-batches."""
     system_instruction = (
         "당신은 미국·한국·일본·중국·유럽 거시경제 공식 통계와 통화정책을 압축 요약하는 중립적 리서치 에디터입니다. "
@@ -2085,23 +2182,36 @@ def request_gemini_macro_items(
     validated_items: list[MacroBriefItem] = []
     used_model = "none"
     quota_exhausted = False
+    succeeded_keys: set[str] = set()
+    failed_keys: set[str] = set()
+    failed_batches = 0
+    consecutive_failures = 0
 
-    is_gemma_backfill = bool((backfill_mode or target_month) and resolve_model_chain()[0].startswith("gemma"))
+    is_range_bf = bool(backfill_mode or target_month or (start_date and end_date))
+    is_gemma_backfill = bool(is_range_bf and resolve_model_chain()[0].startswith("gemma"))
     batch_size = DRAFT_GEMMA_BATCH_SIZE if is_gemma_backfill else DRAFT_MEGA_BATCH_SIZE
     gemma_interval = GEMMA_BACKFILL_CALL_INTERVAL_SECONDS if is_gemma_backfill else None
 
     daily_context = fetch_daily_market_context(target_country)
     total_chunks = (len(selected_candidates) + batch_size - 1) // batch_size
     run_start = time.monotonic()
-    budget_sec = 2100 if is_gemma_backfill else (1320 if backfill_mode else MAX_RUN_SECONDS)
+    budget_sec = 2100 if is_gemma_backfill else (1320 if is_range_bf else MAX_RUN_SECONDS)
 
     for chunk_idx in range(total_chunks):
-        if time.monotonic() - run_start > budget_sec:
-            print("[Budget] Time budget reached; saving items collected so far", flush=True)
-            break
         chunk = selected_candidates[
             chunk_idx * batch_size : (chunk_idx + 1) * batch_size
         ]
+        chunk_keys = {str(c.get("source_key", "")).strip() for c in chunk if str(c.get("source_key", "")).strip()}
+        if time.monotonic() - run_start > budget_sec:
+            print(
+                f"[TimeGuard] Budget {budget_sec}s exceeded at batch {chunk_idx + 1}/{total_chunks}; keeping remaining keys unseen.",
+                flush=True,
+            )
+            for rem_cand in selected_candidates[chunk_idx * batch_size :]:
+                k = str(rem_cand.get("source_key", "")).strip()
+                if k:
+                    failed_keys.add(k)
+            break
         if is_gemma_backfill:
             chunk = [dict(c, summary=str(c.get("summary", ""))[:800]) for c in chunk]
         print(
@@ -2118,25 +2228,35 @@ def request_gemini_macro_items(
                     chunk,
                     daily_context,
                     target_month=target_month,
+                    start_date=start_date,
+                    end_date=end_date,
                 ),
                 schema=schema,
                 max_output_tokens=8192,
                 gemma_min_interval=gemma_interval,
             )
-        except QuotaExhaustedError as exc:
-            print(f"[CircuitBreaker] Stage 2 halted: {exc}", flush=True)
-            quota_exhausted = True
-            break
         except Exception as exc:  # noqa: BLE001
-            if is_retryable_api_error(exc):
-                print(
-                    f"[PartialSave] Stage 2 mega-batch {chunk_idx + 1}/{total_chunks} failed ({type(exc).__name__}); "
-                    "stopping remaining batches to preserve quota.",
-                    flush=True,
-                )
+            if not (isinstance(exc, QuotaExhaustedError) or is_retryable_api_error(exc)):
+                raise
+            failed_batches += 1
+            consecutive_failures += 1
+            failed_keys.update(chunk_keys)
+            print(
+                f"[BatchSkip] Stage 2 batch {chunk_idx + 1}/{total_chunks} failed "
+                f"(consecutive={consecutive_failures}/3, {type(exc).__name__}): {str(exc)[:180]}",
+                flush=True,
+            )
+            if consecutive_failures >= 3:
                 quota_exhausted = True
+                for rem_cand in selected_candidates[(chunk_idx + 1) * batch_size :]:
+                    k = str(rem_cand.get("source_key", "")).strip()
+                    if k:
+                        failed_keys.add(k)
+                print("[CircuitBreaker] 3 consecutive batch failures; stopping early to preserve remaining keys.", flush=True)
                 break
-            raise
+            continue
+        succeeded_keys.update(chunk_keys)
+        consecutive_failures = 0
         if not raw_json:
             continue
         payload = json.loads(raw_json)
@@ -2148,7 +2268,7 @@ def request_gemini_macro_items(
                 validated_items.append(MacroBriefItem.model_validate(raw_item))
             except ValidationError as exc:
                 print(f"[SKIP invalid schema item] {exc}", flush=True)
-    return validated_items, used_model, quota_exhausted
+    return validated_items, used_model, quota_exhausted, succeeded_keys, failed_keys, failed_batches
 
 
 CONSENSUS_EXCLUDED_MARKERS: tuple[str, ...] = (
@@ -2548,6 +2668,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Optional target YYYY-MM month for historical backfill.",
     )
     parser.add_argument(
+        "--start-date",
+        default="",
+        help="Optional inclusive backfill start date (YYYY-MM-DD).",
+    )
+    parser.add_argument(
+        "--end-date",
+        default="",
+        help="Optional inclusive backfill end date (YYYY-MM-DD).",
+    )
+    parser.add_argument(
+        "--ignore-seen-cache",
+        action="store_true",
+        help="Ignore seen_sources cache during backfill (still blocks reported items).",
+    )
+    parser.add_argument(
         "--backfill-mode",
         action="store_true",
         help="Enable extended 22m time budget and non-fatal partial-save retries.",
@@ -2573,7 +2708,15 @@ def main(argv: list[str] | None = None) -> int:
     triaged_rss: list[dict[str, str]] = []
     selected_rss: list[dict[str, str]] = []
     quota_exhausted = False
+    succeeded_keys: set[str] = set()
+    failed_keys: set[str] = set()
+    failed_batches = 0
     client: Any = None
+    target_month = args.month.strip()
+    start_date, end_date = _validate_and_normalize_range(
+        args.start_date, args.end_date, target_month, datetime.now(timezone.utc).date()
+    )
+    is_range_bf = bool(args.backfill_mode or target_month or (start_date and end_date))
 
     if args.dry_run_fixture:
         candidates_to_record: list[dict[str, str]] = []
@@ -2583,19 +2726,21 @@ def main(argv: list[str] | None = None) -> int:
             args.country,
             args.lookback_days,
             seen_sources,
-            target_month=args.month.strip(),
+            target_month=target_month,
+            start_date=start_date,
+            end_date=end_date,
+            ignore_seen_cache=bool(args.ignore_seen_cache),
         )
         all_candidates = [
             cand
             for country_code in ("KR", "US", "EU", "JP", "CN")
             for cand in country_buckets.get(country_code, [])
         ]
-        is_backfill_early = bool(args.backfill_mode or args.month.strip())
         if not all_candidates:
             preview_index = load_posts_index()
             preview_items: list[dict[str, Any]] = preview_index.get("items", [])
             has_pending_forecasts = (
-                not is_backfill_early
+                not is_range_bf
                 and bool(_find_pending_forecast_items(preview_items, lookback_days=14, limit=1))
             )
             if not has_pending_forecasts:
@@ -2637,13 +2782,22 @@ def main(argv: list[str] | None = None) -> int:
         stage2_candidates = official_candidates + selected_rss
         candidates_to_record = official_candidates + triaged_rss
         if stage2_candidates:
-            macro_items, draft_model, draft_quota_hit = request_gemini_macro_items(
+            (
+                macro_items,
+                draft_model,
+                draft_quota_hit,
+                succeeded_keys,
+                failed_keys,
+                failed_batches,
+            ) = request_gemini_macro_items(
                 client=client,
                 target_country=args.country,
                 selected_candidates=stage2_candidates,
                 lookback_days=args.lookback_days,
-                backfill_mode=args.backfill_mode,
-                target_month=args.month.strip(),
+                backfill_mode=is_range_bf,
+                target_month=target_month,
+                start_date=start_date,
+                end_date=end_date,
             )
             quota_exhausted = quota_exhausted or draft_quota_hit
         else:
@@ -2711,7 +2865,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[CREATED] {item.release_id} ({item.country} / {item.impact})")
 
     backfilled_count = 0
-    is_backfill_run = bool(args.backfill_mode or args.month.strip())
+    is_backfill_run = is_range_bf
     if (
         not args.dry_run_fixture
         and not is_backfill_run
@@ -2720,25 +2874,25 @@ def main(argv: list[str] | None = None) -> int:
     ):
         backfilled_count = backfill_missing_forecasts(client, index_items, selected_rss)
 
-    # Persist all successfully triaged RSS + official sources only when Stage 2 did not fail on quota.
-    # In backfill mode, if stage2_candidates > 0 produced 0 cards, keep stage2 keys unrecorded to avoid cache poisoning.
     seen_added = 0
-    if not args.dry_run_fixture and not quota_exhausted and candidates_to_record:
-        skip_stage2_keys: set[str] = set()
-        if is_backfill_run and (official_candidates or selected_rss) and created_count == 0:
-            skip_stage2_keys = {
-                str(cand.get("source_key", "")).strip()
-                for cand in (official_candidates + selected_rss)
-                if cand.get("source_key")
-            }
-            print(
-                f"[Guard] Backfill stage2={len(skip_stage2_keys)} but created=0; "
-                "skipping seen_sources recording for selected items.",
-                flush=True,
-            )
-        for cand in candidates_to_record:
-            s_key = str(cand.get("source_key", "")).strip()
-            if s_key and s_key not in seen_sources and s_key not in skip_stage2_keys:
+    if not args.dry_run_fixture:
+        stage2_key_set = {
+            str(cand.get("source_key", "")).strip()
+            for cand in (official_candidates + selected_rss)
+            if cand.get("source_key")
+        }
+        rejected_keys = {
+            str(cand.get("source_key", "")).strip()
+            for cand in triaged_rss
+            if str(cand.get("source_key", "")).strip() and str(cand.get("source_key", "")).strip() not in stage2_key_set
+        }
+        keys_to_mark: set[str] = set()
+        keys_to_mark.update(succeeded_keys)
+        if succeeded_keys or (triaged_rss and not (official_candidates or selected_rss)):
+            keys_to_mark.update(rejected_keys)
+        keys_to_mark.difference_update(failed_keys)
+        for s_key in keys_to_mark:
+            if s_key and s_key not in seen_sources:
                 seen_sources[s_key] = now_iso
                 seen_added += 1
 
@@ -2764,6 +2918,7 @@ def main(argv: list[str] | None = None) -> int:
         f"[Summary] triage_model={triage_model} draft_model={draft_model} "
         f"official={len(official_candidates)} triaged_rss={len(triaged_rss)} "
         f"selected_rss={len(selected_rss)} created={created_count} seen_added={seen_added} "
+        f"failed_batches={failed_batches} failed_urls={len(failed_keys)} "
         f"quota_exhausted={'true' if quota_exhausted else 'false'}",
         flush=True,
     )

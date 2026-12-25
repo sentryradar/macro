@@ -16,6 +16,21 @@
       "source_url": "https://www.yna.co.kr/view/AKR20261224060100002"
     },
     {
+      "id": "KR-BOK-CSI-2026-12",
+      "title": "한국은행 2026년 12월 소비자동향조사 결과",
+      "original_title": "",
+      "date": "2026-12-24",
+      "country": "KR",
+      "source_type": "공식",
+      "indicator": "심리",
+      "impact": "neutral",
+      "figures": "",
+      "summary": "한국은행이 2026년 12월 소비자동향조사 결과를 공식 보도자료로 발표했습니다. 해당 조사는 가계의 경제 상황 인식과 향후 소비 지출 및 물가 전망 등을 파악하기 위한 공식 심리 지표입니다.",
+      "takeaway": "국내 가계의 체감 경기와 기대심리 변화는 향후 민간소비 흐름을 점검하는 기초 자료로 활용됩니다.",
+      "source_name": "bok.or.kr",
+      "source_url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQdDZmWXIwWTZkbGVuQlAzallrWEtnTDNrQllTQlhVZGk0Q09VVl8zMU5MUFp2LUdVZF85TGlDZzhia2l1aHJuT3pGWnV2MWREaUxfb1BIUDUwc0M2ZWhqR2VUNFh4OWRoTkdxWVoyTEZxTEo4YnpiSXl1M3FnWF9ZRHhnNTk?oc=5"
+    },
+    {
       "id": "JP-BOJ-UEDA-SPEECH-2026-12-24",
       "title": "우에다 가즈오 일본은행 총재 경단련 심의원회 연설",
       "original_title": "",
@@ -76,6 +91,21 @@
       "source_url": "https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026"
     },
     {
+      "id": "US-BEA-GDP-Q3-2026-12",
+      "title": "미국 3분기 GDP 성장률 확정치 4.3% 기록",
+      "original_title": "",
+      "date": "2026-12-23",
+      "country": "US",
+      "source_type": "뉴스",
+      "indicator": "성장",
+      "impact": "neutral",
+      "figures": "실제 4.3% · 예상 — · 이전 4.3%",
+      "summary": "연합뉴스 보도에 따르면 미국의 3분기 국내총생산(GDP) 성장률 확정치가 4.3%로 집계되었습니다. 이는 앞서 발표된 잠정치와 동일한 수준으로, 별도의 하향이나 상향 조정 없이 확정되었습니다. 해당 수치 발표는 미국 경제의 3분기 성장 흐름을 확인하는 공식 거시경제 지표의 최종 결과입니다.",
+      "takeaway": "미국 3분기 성장률이 잠정치와 같은 4.3%로 확정되면서 성장세의 변동성은 제한적인 것으로 확인되었습니다.",
+      "source_name": "연합뉴스",
+      "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9fTUFNaWprR1ZKSkVsb1J5QkZlU1JDZE03LVg4WlJPS2hNekhZdmFqWm0yalY1R2VGeVdiNHJYaUNHc25vNklwcG9QMzZnS180Z1NGUXE1d0oxZG_SAWBBVV95cUxNZkdNS0c4R1ktY252OUdJd01LREx2dWdqT0kyWjkyNzNvNlBudG5xMHl2RnItNzZoTGw0eWhqc3REYTEzblJ3MW1nQS10cUd1SXJ1M3U0amlQTUxJYUdZZHg?oc=5"
+    },
+    {
       "id": "US-FRED-M2SL-2026-11-01",
       "title": "미국 광의통화량(M2) 공급량",
       "original_title": "",
@@ -119,6 +149,36 @@
       "takeaway": "생산자물가 하락 전환에도 한은의 경계감이 이어지고 있어 단기적인 통화정책 완화 기대는 제한적일 수 있습니다.",
       "source_name": "연합뉴스",
       "source_url": "https://www.yna.co.kr/view/AKR20261221149700002"
+    },
+    {
+      "id": "KR-KCS-EXPORT-2026-12",
+      "title": "12월 중순 수출액 789억 달러 기록하며 역대 최대치 경신",
+      "original_title": "",
+      "date": "2026-12-21",
+      "country": "KR",
+      "source_type": "뉴스",
+      "indicator": "무역",
+      "impact": "positive",
+      "figures": "실제 789억 달러 · 예상 — · 이전 —",
+      "summary": "관세청의 12월 중순 수출 실적 발표에 따르면, 한국의 수출액이 789억 달러를 기록하며 역대 최대 규모를 경신하였습니다. 이번 수출 호조세가 지속적으로 유지되고 있으며, 글로벌 시장에서의 경쟁력 강화가 주요한 배경으로 분석됩니다. 연합뉴스를 통해 보도된 내용으로, 국가 경제 성장률 제고에 기사여하는 데 기여하고 있습니다.",
+      "takeaway": "수출 실적의 역대 최대치 경신은 국내 경제 성장 동력 확보와 무역 수지 개선에 긍정적인 영향을 미칠 것으로 보입니다.",
+      "source_name": "연합뉴스",
+      "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTFB2Ql9jY0FCOTZfVUNNR1VsWTZZUDhhcmJVT28zdzhVZGhUdzFvUTlxNjdYNTVXbzZOQWVPb1FOTkpiYkkxeWFHSlVNc1p5RkdzeXB5LU1LRjd1TWfSAWBBVV95cUxOeHRxcm1IQlBKODd3V21YSEQ0SkxVSXYwcWN1V3M4d0s0Q0l4bXhmYnZFZVBCQ0dleUtNblRmbWNVVy1mYkR0TFNoQ0tsZ3pGWmtiZGVYTVVESHpnWTdla2M?oc=5"
+    },
+    {
+      "id": "CN-PBOC-LPR-2026-12-21",
+      "title": "중국 12월 대출우대금리(LPR) 동결",
+      "original_title": "China holds lending benchmarks in December for 19th successive month",
+      "date": "2026-12-21",
+      "country": "CN",
+      "source_type": "뉴스",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "실제 — · 예상 — · 이전 —",
+      "summary": "중국 인민은행(PBOC)이 12월 대출우대금리(LPR)를 동결하며 19개월 연속으로 기준금리를 유지하였습니다. 이는 시장의 예상에 부합하는 조치로, 최근의 경기 부양책과 통화 정책의 완화적 기조를 유지하며 경제 회복을 지켜보는 단계로 풀이됩니다. 대출 금리 벤치마크의 동결은 금융 시장의 안정화를 도모하기 위한 결정입니다.",
+      "takeaway": "중국 당국이 금리 동결을 통해 통화 정책의 신중한 운용을 지속하고 있습니다.",
+      "source_name": "Reuters",
+      "source_url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOTnBMeGNoMV9vMTNUYXNqWU1TQjZNSk5xYlZ5Ym1Pc3I1Z0pHTk94UldjSU1EYjAtMHAtTGw5OVY4N1FsWjBRMFJ6bW9scTNKendIclB6TXJOTGh1NVZLZ2lBUUIzMGhEUkdxVWxCNXFYaU16dzMzVFRjLUQ4V0w4cUpfdVlRMTU2azFkdjM5ZVZnVE45RmMtaXpsLTlSNXR0bjBvSXY0emstWmhmY2dF?oc=5"
     },
     {
       "id": "KR-BOK-INFLATION-POLICY-2026-12-20",
@@ -346,6 +406,21 @@
       "original_title": ""
     },
     {
+      "id": "JP-BOJ-INTERESTRATE-2026-12",
+      "title": "일본은행, 기준금리 31년 만에 최고치로 인상",
+      "original_title": "Japan raises rates to fresh 31-year high as core inflation surges to highest in a year",
+      "date": "2026-12-17",
+      "country": "JP",
+      "source_type": "공식",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "",
+      "summary": "일본은행(BOJ)이 핵심 물가 상승률이 1년 만에 최고치를 기록하며 급증함에 따라 기준금리를 인상하였습니다. 이번 금리 인상으로 일본의 기준금리는 31년 만에 가장 높은 수준으로 상승하였습니다. 물가 상승 압력에 대응하기 위한 통화정책의 정상화 과정으로 평가됩니다.",
+      "takeaway": "일본의 고물가 상황이 지속되면서 통화정책의 긴축 기조가 강화되고 있습니다.",
+      "source_name": "CNBC",
+      "source_url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5UYUJXT1l2bE9HMk1WbHNIaTA1cHJRUEVvMzJ5TlBfUTd5ckFaUkk2MkFjcDlDY3BVVnZtM0lVYVBKa3VzUFVSZWRjcGhfSDVXRWU3Q0swcU1fNF9uNHZudnJpRHFiTUVVclI5ZUV2eERvTWtjVGFqbk9Ta9IBgAFBVV95cUxPeEVrd3VTUmhscVJpYnkxVHdXYm5HVDlQWF9pMlpwSERJSi1hNFFsOXl0UVBMVDdUNWdpUnh1RTRxaXZTNlpNWnV0SVRWNmxvZnNQQ3RNTV9XS2ppNWJWRXhuTmJ3X0ZLMWQ3MjRJMFFBTkVRM2hPb3owREVXbXZ4Yg?oc=5"
+    },
+    {
       "id": "US-FRED-RSAFS-2026-12",
       "title": "미국 소매판매",
       "date": "2026-12-16",
@@ -453,6 +528,36 @@
       "original_title": ""
     },
     {
+      "id": "US-BLS-CPI-2026-12",
+      "title": "미국 11월 소비자물가지수(CPI) 전월 대비 0.1% 하락하며 예상치 부합",
+      "original_title": "",
+      "date": "2026-12-11",
+      "country": "US",
+      "source_type": "뉴스",
+      "indicator": "물가",
+      "impact": "neutral",
+      "figures": "실제 -0.1% · 예상 -0.1% · 이전 —",
+      "summary": "미국 노동통계국(BLS)이 발표한 11월 소비자물가지수(CPI)가 전월 대비 0.1% 하락하며 시장 예상치에 부합하는 결과를 보였습니다. 물가 상승률이 둔화되는 추세가 확인되었으며, 이는 통화정책 방향을 결정하는 연준(Fed)의 결정에 영향을 미칠 수 있습니다. 연합뉴스를 통해 해당 수치가 보도되었습니다.",
+      "takeaway": "물가 지표가 예상치에 부합하며 하락세를 보임에 따라, 시장은 연준의 금리 경로에 대한 기대감을 유지하고 있습니다.",
+      "source_name": "연합뉴스",
+      "source_url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1oWmZLek1JUlU1TW9Ydlg5RXZpN2pCWC1NQ01IRWdVTnRscHhOYTUwekVQZnBNY190S3ZFdzBTMkFQTXh2cXpRdFJGTUxBU0VYaGlnOG82cjdsamPSAWBBVV95cUxOVVZIZlZqU3BrejZUaUFZbVM3X3BvUXgzaGVhdEdoVy0ydkN5bHJlSGhpcGUtcUhFejQwM2pPRWtaYXVSeTF5NU9DSVAwbjAwV25SQXBiRXFob0dPd2txY1A?oc=5"
+    },
+    {
+      "id": "US-FED-INTERESTRATE-2026-12",
+      "title": "미 연준, 기준금리 인상 및 추가 인상 가능성 시사",
+      "original_title": "Fed raises rates, sees more hikes coming; Warsh says inflation is too high",
+      "date": "2026-12-10",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "금리",
+      "impact": "negative",
+      "figures": "",
+      "summary": "미국 연방준비제도(Fed)가 기준금리를 인상하며 추가적인 금리 인상 가능성을 시사하였습니다. 연준 내부에서는 인플레이션 수치가 여전히 너무 높다는 평가가 있으며, 이를 억제하기 위한 긴축 통화정책이 지속될 것으로 보입니다. 시장은 향후 금리 경로에 대해 주의 깊게 살피고 있습니다.",
+      "takeaway": "인플레이션 억제를 위한 미 연준의 긴축 통화정책 기조가 지속되고 있습니다.",
+      "source_name": "Reuters",
+      "source_url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNa0RHcS00ZkNJeWRWMlpTN1kzUnpYT1U1WHJtLWtmdDVKcEpyVXl0dk1xUllKajVtMjNhbmI1ZGlWX1RIVEpYQmppWGpVaThGaXQ1aEtKVTdnWG1ONDR0UGJfYmhick56NmZXdHd0OTBCbDFLZnU0aS1ZUDZ4OG1PMnFKUjZqMTFzR3oxdU1saU5mOFJZS1cwWnhFd2liVUhtQXBZT3EzQQ?oc=5"
+    },
+    {
       "id": "US-CNBC-RETAIL-2026-12",
       "title": "미국 소매판매 증가율 18개월 만에 최저…연말 쇼핑 소비는 유지",
       "date": "2026-12-10",
@@ -466,6 +571,21 @@
       "source_url": "https://www.cnbc.com/2026/12/10/november-retail-sales-holiday-spending.html",
       "source_type": "뉴스",
       "original_title": "Retail sales growth hits 18-month low, but holiday spending is on, CNBC/NRF monitor shows"
+    },
+    {
+      "id": "US-FED-RATE-2026-12-09",
+      "title": "미 연준, 만장일치로 기준금리 인상",
+      "original_title": "VIEW Fed unanimously raises rates; Treasury yields pull back",
+      "date": "2026-12-09",
+      "country": "US",
+      "source_type": "뉴스",
+      "indicator": "금리",
+      "impact": "negative",
+      "figures": "",
+      "summary": "미국 연방준비제도(Fed)가 만장일치로 기준금리를 인상하였습니다. 이번 결정은 인플레이션 억제를 위한 긴축 통화정책의 일환으로 판단됩니다. 금리 인상 발표 이후 미국 국채 금리는 하락세를 보였습니다.",
+      "takeaway": "통화 긴축 기조가 지속되면서 시장의 금리 부담이 증가하고 있습니다.",
+      "source_name": "Reuters",
+      "source_url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPYm1zeERaeTgxcy1oSkRKMVhxRGlVYlBiOFVJZUpuM2VzWWRreW9xZnc2VUpudnExUHpRV2lrd3cwNHUzZUdfaUdmai1qMkNSS2dDTDdTRkR5M0RfcUR1UGdnNDA1X05IVm1zWnVRYVhzSDdic2htVVlYSWlRaE9PdFVTdDVFWU9PVU5pVVl0Uk51bk5zXzg3ajNmaw?oc=5"
     },
     {
       "id": "US-FRED-PCE-2026-12",
@@ -511,6 +631,21 @@
       "source_url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026",
       "source_type": "공식",
       "original_title": ""
+    },
+    {
+      "id": "JP-CABINET-GDP-2026-12-08",
+      "title": "일본 3분기 GDP 성장률, 수출 및 재고 감소로 위축 확대",
+      "original_title": "Japan's Q3 GDP contraction widens on weak exports, inventories",
+      "date": "2026-12-08",
+      "country": "JP",
+      "source_type": "뉴스",
+      "indicator": "성장",
+      "impact": "negative",
+      "figures": "",
+      "summary": "일본의 3분기 국내총생산(GDP) 마이너스 성장폭이 확대되었습니다. 이는 주로 수출 부진과 재고 감소의 영향으로 분석됩니다. 일본 내각부의 공식 발표를 통해 확인된 경제 위축세가 더욱 심화되었습니다.",
+      "takeaway": "대외 수요 감소와 내부 재고 관리가 일본 경제 성장의 하방 압력으로 작용하고 있습니다.",
+      "source_name": "Reuters",
+      "source_url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOdktveG9CZWlSWjAwdWFmRVpHdVdTOFpSV1JlRGVWa1pWRjhjSDlSQmlPWERJUkE3QmEzMnYyeG5JTkF1Q2RRV2lzcDVaS0FQajNTUWlrV1JFOEZMSFNOSkVCV1F1NlR0ZlJjRzlpOFU3UGQ0cDJBS1FaVHZ5U1FFSHZYT1liUnNRbXAzeWRMbG9rVFlsaW9Ccg?oc=5"
     },
     {
       "id": "CN-CNBC-TRADE-2026-12",
@@ -586,6 +721,21 @@
       "source_type": "뉴스"
     },
     {
+      "id": "US-BLS-PAYROLLS-2026-12-04",
+      "title": "미국 11월 비농업 고용지표, 예상 밖의 감소세 기록",
+      "original_title": "U.S. payrolls unexpectedly fell by 6,000 in November; unemployment rate at 4%",
+      "date": "2026-12-04",
+      "country": "US",
+      "source_type": "뉴스",
+      "indicator": "고용",
+      "impact": "negative",
+      "figures": "실제 -6,000 · 예상 — · 이전 —",
+      "summary": "미국 노동통계국(BLS)이 발표한 11월 비농업 고용자 수는 6,000명 감소하며 시장의 예상을 벗어났습니다. 동시에 미국의 실업률은 4%를 기록하였습니다. 고용 시장의 냉각 징후가 뚜렷하게 나타나고 있는 상황입니다.",
+      "takeaway": "고용 지표의 예상 밖 감소는 경기 침체 우려를 높이며 향후 연준의 정책 방향에 영향을 줄 수 있습니다.",
+      "source_name": "CNBC",
+      "source_url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPRGhFQ0lxZjdPcGlhT1NvY05rdHRjWFpIUGcxWDhMRGlEcjEzMXY1X2J1VU5FSDJlT0Q2bmZ1Zjg0MEdxV0hxakNGREZTRlZIVktTWkEyaFlUUEhsR1plcEgtcWRaa2hnMFRUZWVIb1F3N3U4aktFdGgxdFMxOG9BcDRwMG90RTVqLUt4eGM2MVUzNm1JZDF5RlpMRkwyRTNTYjBSWHI1dGZINzNBS016MGRkYW5BZ1FJcjVSbDNTRWpFZw?oc=5"
+    },
+    {
       "id": "US-FRED-DGORDER-2026-12",
       "title": "미국 내구재 주문",
       "date": "2026-12-03",
@@ -614,6 +764,36 @@
       "source_url": "https://fred.stlouisfed.org/series/FEDFUNDS",
       "source_type": "공식",
       "original_title": ""
+    },
+    {
+      "id": "US-BEA-COUNTY-GDP-2025-2026-12",
+      "title": "미국 2025년 카운티별 GDP 및 개인소득 발표",
+      "original_title": "",
+      "date": "2026-12-02",
+      "country": "US",
+      "source_type": "공식",
+      "indicator": "성장",
+      "impact": "neutral",
+      "figures": "",
+      "summary": "미국 상무부 경제분석국(BEA)이 2025년 카운티별 국내총생산(GDP) 및 개인소득 통계를 발표하였습니다. 이번 자료는 미국 내 지역별 경제 규모와 소득 분포를 파악할 수 있는 공식 지역 통계입니다.",
+      "takeaway": "지역별 경기 격차와 소득 흐름을 점검하는 기초 거시 지표로 활용됩니다.",
+      "source_name": "Bureau of Economic Analysis (BEA)",
+      "source_url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE13b3hKdWgxdGlVRk1vUkpwVkxQWDM5M1RjbGxncURLclg5THJZWEJTS3JqQmsxX0htQ0IxcTJWbWduaTQwMFB5VlB6YS11QklrazlnUmlMU0RubWlzMnRyN0hiZDZBclpZSE1rQVYzclg?oc=5"
+    },
+    {
+      "id": "EU-REUTERS-IT-GDP-2026-12",
+      "title": "이탈리아 3분기 GDP 확정치 전분기 대비 +0.1%·전년 대비 +0.9% 상향 수정",
+      "original_title": "Italy's third quarter GDP revised up to +0.1% q/q, +0.9% y/y",
+      "date": "2026-12-01",
+      "country": "EU",
+      "source_type": "뉴스",
+      "indicator": "성장",
+      "impact": "positive",
+      "figures": "실제 +0.1%(q/q), +0.9%(y/y) · 예상 — · 이전 —",
+      "summary": "로이터(Reuters) 보도에 따르면 이탈리아의 2026년 3분기 국내총생산(GDP) 성장률이 전분기 대비 +0.1%, 전년 동기 대비 +0.9%로 상향 수정되었습니다. 유로존 주요국인 이탈리아의 성장률이 기존치보다 높아지면서 역내 경기 하방 압력 완화 여부를 가늠할 수 있는 지표로 확인되었습니다. 다만 구체적인 시장 예상치와 이전 발표 수치는 기사 원문에서 별도로 제시되지 않았습니다.",
+      "takeaway": "유로존 주요국의 성장률이 소폭 상향 조정되면서 역내 경기 흐름에 대한 과도한 우려를 다소 완화하는 요인으로 작용합니다.",
+      "source_name": "Reuters",
+      "source_url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQV2cxRkRhQVZBZTlwRmVXcUEyV2tIZnVsRDVPdUNDNjl6V3JOd1B5eDlkeW5TSTdxUk1LZ0cxcHZfSDNKQXJnelJqRUJqUk1mNlMzckdoNzVxb2ozUFdHUFBmNTJMSmw4ZlNCX1pRRjJFUnRzeF9hYWFmMWhOMnJjdWM1YTQ4bUFWdkM1alU4NUZJdl9rbU9mUGJEX1U?oc=5"
     },
     {
       "id": "CN-CAIXIN-NBS-PMI-2026-11-30",

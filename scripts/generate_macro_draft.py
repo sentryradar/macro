@@ -52,6 +52,26 @@ HTTP_HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; SentryRadarBot/1.0; +https://sentryradar.github.io/)",
     "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
 }
+BROWSER_RSS_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9,ko;q=0.8",
+}
+
+
+def _fetch_rss_with_retry(url: str, timeout: int = 10) -> requests.Response:
+    """Fetch an RSS/Atom feed, retrying 403/429/503 with a standard browser User-Agent."""
+    resp = requests.get(url, headers=HTTP_HEADERS, timeout=timeout)
+    for wait_sec in (2.0, 5.0):
+        if resp.status_code not in (403, 429, 503):
+            break
+        time.sleep(wait_sec)
+        resp = requests.get(url, headers=BROWSER_RSS_HEADERS, timeout=timeout)
+    return resp
 
 COUNTRY_LABELS: dict[str, str] = {
     "KR": "한국 (KR)",
@@ -1428,7 +1448,7 @@ def fetch_rss_candidates(
             continue
         added_from_feed = 0
         try:
-            resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=10)
+            resp = _fetch_rss_with_retry(feed_url, timeout=10)
             if not resp.ok:
                 print(f"[Feed] {agency}: HTTP {resp.status_code}", flush=True)
                 continue
@@ -1537,10 +1557,7 @@ def fetch_month_google_news_candidates(
             url = f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&{locale}"
             try:
                 time.sleep(1.2)
-                resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
-                if resp.status_code == 503:
-                    time.sleep(3.0)
-                    resp = requests.get(url, headers=HTTP_HEADERS, timeout=12)
+                resp = _fetch_rss_with_retry(url, timeout=12)
                 if not resp.ok:
                     print(f"[Backfill] {c_code} {w_start}..{w_end}: HTTP {resp.status_code}", flush=True)
                     continue

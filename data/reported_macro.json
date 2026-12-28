@@ -503,6 +503,13 @@
       "published_date": "2026-11-10",
       "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFAyejZJU0lYMTl3cDlRbkgxS1RvNElSWUdBcVc0RnRqaUxFMFN0RFRpQ2VLUmp3MjhGc3l5TEJ1amVlQzQ1Tjh4T3k0M3BfX1NIZjhSaktIdloyWGViYTlfdHFuSmhCdjQ?oc=5",
       "recorded_at": "2026-12-27T08:15:53.575094+00:00"
+    },
+    "JP-BOJ-OPINION-2026-12": {
+      "title": "일본은행(BOJ) 통화정책회의 의견 요약",
+      "country": "JP",
+      "published_date": "2026-12-27",
+      "source_url": "http://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf",
+      "recorded_at": "2026-12-28T00:38:58.402434+00:00"
     }
   },
   "seen_sources": {
@@ -1546,6 +1553,9 @@
     "RSS:https://www.lemonde.fr/economie/article/2026/12/27/derriere-la-croissance-de-korean-air-la-puissance-meconnue-du-transport-aerien-sud-coreen_6825880_3234.html": "2026-12-27T13:56:22.151619+00:00",
     "FRED:DFEDTARU:2026-12-27": "2026-12-27T13:56:22.151619+00:00",
     "RSS:https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo?at_medium=RSS&at_campaign=rss": "2026-12-27T22:38:08.193207+00:00",
-    "RSS:https://www.japantimes.co.jp/news/2026/12/28/japan/politics/japan-sanae-takaichi-scandal/": "2026-12-27T23:13:58.655369+00:00"
+    "RSS:https://www.japantimes.co.jp/news/2026/12/28/japan/politics/japan-sanae-takaichi-scandal/": "2026-12-27T23:13:58.655369+00:00",
+    "RSS:http://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf": "2026-12-28T00:38:58.402434+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261228036200008": "2026-12-28T00:38:58.402434+00:00",
+    "RSS:https://www.japantimes.co.jp/business/2026/12/28/tech/trump-china-chips-bill-taiwan/": "2026-12-28T00:38:58.402434+00:00"
   }
 }

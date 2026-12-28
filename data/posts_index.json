@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "JP-BOJ-OPINION-2026-12",
+      "title": "일본은행(BOJ) 통화정책회의 의견 요약",
+      "original_title": "",
+      "date": "2026-12-27",
+      "country": "JP",
+      "source_type": "공식",
+      "indicator": "금리",
+      "impact": "neutral",
+      "figures": "",
+      "summary": "일본은행(BOJ)은 2026년 12월 17일과 18일에 개최된 통화정책회의의 의견 요약을 발표했습니다. 이번 회의에서 위원들은 현재의 경제 및 물가 상황을 점검하고 향후의 통화정책 운용 방향에 대해 논의했습니다.",
+      "takeaway": "일본은행(BOJ)의 정책 금리 경로에 대한 위원들의 신중한 접근 방식이 유지되고 있습니다.",
+      "source_name": "일본은행(BOJ)",
+      "source_url": "http://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf"
+    },
+    {
       "id": "KR-YNA-LOAN-DELINQUENCY-2026-12-24",
       "title": "고금리·불경기에 개인사업자 대출 연체율 첫 1% 돌파",
       "original_title": "",

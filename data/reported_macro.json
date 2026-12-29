@@ -517,6 +517,34 @@
       "published_date": "2026-12-29",
       "source_url": "https://www.yna.co.kr/view/AKR20261229084700002",
       "recorded_at": "2026-12-29T04:56:03.479245+00:00"
+    },
+    "CN-NBS-DIGITAL-GDP-2026-12-29": {
+      "title": "중국 2025년 디지털 경제 핵심 산업 부가가치 GDP 비중 11.0% 기록",
+      "country": "CN",
+      "published_date": "2026-12-29",
+      "source_url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE0yWUs5cW10ZHZ5SGlVY3FvQl9wZ1g3X2F4ZjhUVXBZSlgtenVFVURlTExEYzV6NV9pbzlzc2tnSnI3YVB0VWliS3dxZ1FBSnJiOHlzY2xGdE1SdGJVdVRHUk95TGN6ZW5jWG5mYUVPNA?oc=5",
+      "recorded_at": "2026-12-29T07:40:13.706942+00:00"
+    },
+    "CN-NBS-TOURISM-GDP-2026-12-29": {
+      "title": "중국 2025년 관광 및 관련 산업 부가가치 GDP 비중 4.48% 기록",
+      "country": "CN",
+      "published_date": "2026-12-29",
+      "source_url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9iNGxNVGo1bkp0dERpd3BHX0RiNHhEQWxMd2dsOVV5LUJVZUtoWFVJU0ZULTgxaHZrWXh6cmZXWTFDeGJ3YzNaY083dG1XQVFpTGJrTEdrQm1FbHFVSlNMNFFaQXA5V2VsMkdORWNKRQ?oc=5",
+      "recorded_at": "2026-12-29T07:40:13.706942+00:00"
+    },
+    "CN-NBS-CULTURE-GDP-2026-12-29": {
+      "title": "중국 2025년 문화 및 관련 산업 부가가치 GDP 비중 4.75% 기록",
+      "country": "CN",
+      "published_date": "2026-12-29",
+      "source_url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBSbnNfZXZqZHVKeXFWU2tBREpCZDFpYWZnSzI1SVdycGZCVjVBWkxaVmZVWG1ZMTRuQnlkTlB4cFY5WWZMN1JBdHpYZWZtUDBSY3VQeXV1d1pCbWxqY1lIT3dPdXR4X3E0MUZYcGFncw?oc=5",
+      "recorded_at": "2026-12-29T07:40:13.706942+00:00"
+    },
+    "CN-NBS-AGRI-GDP-2026-12-29": {
+      "title": "중국 2025년 농업 및 관련 산업 부가가치 GDP 비중 14.98% 기록",
+      "country": "CN",
+      "published_date": "2026-12-29",
+      "source_url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1ySXZJdm9BeHhSdndpX0xnM05laFNWY0VUbU1RM0w1M1owdkpHaExfbEtMR2tocDc0NTZIUERHUnRzekRQZzNiZzlEUEZpSjhKVVVFMUR3T1FZemNQV1Q0MlRKLUhoYTlJLXFSaWxWQQ?oc=5",
+      "recorded_at": "2026-12-29T07:40:13.706942+00:00"
     }
   },
   "seen_sources": {
@@ -1617,6 +1645,14 @@
     "RSS:https://www.japantimes.co.jp/business/2026/12/29/companies/2026-japan-firms-ma-deals/": "2026-12-29T06:38:05.546024+00:00",
     "RSS:https://www.yna.co.kr/view/AKR20261229127300001": "2026-12-29T06:38:05.546024+00:00",
     "RSS:https://www.yna.co.kr/view/AKR20261229085300002": "2026-12-29T06:38:05.546024+00:00",
-    "RSS:https://www.yna.co.kr/view/AKR20261229120000002": "2026-12-29T06:38:05.546024+00:00"
+    "RSS:https://www.yna.co.kr/view/AKR20261229120000002": "2026-12-29T06:38:05.546024+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMib0FVX3lxTE0yWUs5cW10ZHZ5SGlVY3FvQl9wZ1g3X2F4ZjhUVXBZSlgtenVFVURlTExEYzV6NV9pbzlzc2tnSnI3YVB0VWliS3dxZ1FBSnJiOHlzY2xGdE1SdGJVdVRHUk95TGN6ZW5jWG5mYUVPNA?oc=5": "2026-12-29T07:40:13.706942+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMib0FVX3lxTE9iNGxNVGo1bkp0dERpd3BHX0RiNHhEQWxMd2dsOVV5LUJVZUtoWFVJU0ZULTgxaHZrWXh6cmZXWTFDeGJ3YzNaY083dG1XQVFpTGJrTEdrQm1FbHFVSlNMNFFaQXA5V2VsMkdORWNKRQ?oc=5": "2026-12-29T07:40:13.706942+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMib0FVX3lxTFBSbnNfZXZqZHVKeXFWU2tBREpCZDFpYWZnSzI1SVdycGZCVjVBWkxaVmZVWG1ZMTRuQnlkTlB4cFY5WWZMN1JBdHpYZWZtUDBSY3VQeXV1d1pCbWxqY1lIT3dPdXR4X3E0MUZYcGFncw?oc=5": "2026-12-29T07:40:13.706942+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMib0FVX3lxTE1ySXZJdm9BeHhSdndpX0xnM05laFNWY0VUbU1RM0w1M1owdkpHaExfbEtMR2tocDc0NTZIUERHUnRzekRQZzNiZzlEUEZpSjhKVVVFMUR3T1FZemNQV1Q0MlRKLUhoYTlJLXFSaWxWQQ?oc=5": "2026-12-29T07:40:13.706942+00:00",
+    "RSS:https://www.scmp.com/business/climate-and-energy/article/3379639/tianqi-lithium-raises-albemarle-supply-cap-china-battles-battery-industry-overcapacity": "2026-12-29T07:40:13.706942+00:00",
+    "RSS:https://www.scmp.com/economy/global-economy/article/3379650/how-exposed-are-chinas-trade-energy-and-mineral-ties-cuba-after-us-strikes": "2026-12-29T07:40:13.706942+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261229131100530": "2026-12-29T07:40:13.706942+00:00",
+    "RSS:https://www.bbc.co.uk/news/articles/c34gnz0z52jko?at_medium=RSS&at_campaign=rss": "2026-12-29T07:40:13.706942+00:00"
   }
 }

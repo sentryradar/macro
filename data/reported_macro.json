@@ -510,6 +510,13 @@
       "published_date": "2026-12-27",
       "source_url": "http://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf",
       "recorded_at": "2026-12-28T00:38:58.402434+00:00"
+    },
+    "KR-BOK-MORTGAGE-2026-12-29": {
+      "title": "11월 은행 주택담보대출 금리 7개월 만에 하락",
+      "country": "KR",
+      "published_date": "2026-12-29",
+      "source_url": "https://www.yna.co.kr/view/AKR20261229084700002",
+      "recorded_at": "2026-12-29T04:56:03.479245+00:00"
     }
   },
   "seen_sources": {
@@ -1600,6 +1607,12 @@
     "RSS:https://www.japantimes.co.jp/sports/2026/12/29/baseball/japanese-baseball/npb-mlb-exodus/": "2026-12-29T02:38:15.775142+00:00",
     "RSS:https://www.japantimes.co.jp/business/2026/12/29/economy/rengo-labor-union-chief-wage/": "2026-12-29T02:38:15.775142+00:00",
     "RSS:https://www.yna.co.kr/view/AKR20261229071200063": "2026-12-29T02:38:15.775142+00:00",
-    "RSS:https://www.japantimes.co.jp/business/2026/12/29/markets/yen-weakest-since-july/": "2026-12-29T02:38:15.775142+00:00"
+    "RSS:https://www.japantimes.co.jp/business/2026/12/29/markets/yen-weakest-since-july/": "2026-12-29T02:38:15.775142+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261229084700002": "2026-12-29T04:56:03.479245+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261229088800008": "2026-12-29T04:56:03.479245+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261229047400030": "2026-12-29T04:56:03.479245+00:00",
+    "RSS:https://news.google.com/rss/articles/CBMid0FVX3lxTFAweXlVVXFlTUNQQXpQWUdGM3RaRlRQdlRDLU1RdklKTXBRajZGZFBzcHdhVllUMWh1OGJ3SWcyQS02T1d3Yk53S1dyMjZMaVVfWVh2cFJrODZOUUJhNnFlNGRNQkMzX1NjVS1reUFVel9EeVdfdzVF?oc=5": "2026-12-29T04:56:03.479245+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261229064100530": "2026-12-29T04:56:03.479245+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261229029200003": "2026-12-29T04:56:03.479245+00:00"
   }
 }

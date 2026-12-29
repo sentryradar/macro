@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "KR-BOK-MORTGAGE-2026-12-29",
+      "title": "11월 은행 주택담보대출 금리 7개월 만에 하락",
+      "original_title": "",
+      "date": "2026-12-29",
+      "country": "KR",
+      "source_type": "뉴스",
+      "indicator": "금리",
+      "impact": "positive",
+      "figures": "",
+      "summary": "연합뉴스는 지난 11월 은행권의 주택담보대출 금리가 7개월 만에 하락세를 기록했다고 보도하였습니다. 대출 상품의 고정금리 비중이 40%대를 유지하고 있는 것으로 나타났습니다. 해당 지표는 가계부채 관리와 시장 금리 변동이 반영된 결과로 분석됩니다.",
+      "takeaway": "주택담보대출 금리의 하락은 차주들의 이자 부담을 경감시키는 요인이 됩니다.",
+      "source_name": "연합뉴스",
+      "source_url": "https://www.yna.co.kr/view/AKR20261229084700002"
+    },
+    {
       "id": "JP-BOJ-OPINION-2026-12",
       "title": "일본은행(BOJ) 통화정책회의 의견 요약",
       "original_title": "",

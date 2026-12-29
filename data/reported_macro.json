@@ -552,6 +552,13 @@
       "published_date": "2026-12-27",
       "source_url": "https://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf",
       "recorded_at": "2026-12-29T15:41:29.966782+00:00"
+    },
+    "KR-YNA-EMPLOYMENT-2026-12-29": {
+      "title": "30대 여성 고용률 10년 새 15%p 이상 상승하며 M자 곡선 완화",
+      "country": "KR",
+      "published_date": "2026-12-29",
+      "source_url": "https://www.yna.co.kr/view/AKR20261229111000530",
+      "recorded_at": "2026-12-29T21:36:02.590126+00:00"
     }
   },
   "seen_sources": {
@@ -1676,6 +1683,7 @@
     "RSS:https://www.japantimes.co.jp/business/2026/12/29/japan-salmon-dream-cash-crunch/": "2026-12-29T12:38:07.948780+00:00",
     "FRED:DFEDTARU:2026-12-29": "2026-12-29T13:38:46.692202+00:00",
     "RSS:https://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf": "2026-12-29T15:41:29.966782+00:00",
-    "RSS:https://www.boj.or.jp/en/statistics/dl/loan/yaku/yaku2611.pdf": "2026-12-29T15:41:29.966782+00:00"
+    "RSS:https://www.boj.or.jp/en/statistics/dl/loan/yaku/yaku2611.pdf": "2026-12-29T15:41:29.966782+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261229111000530": "2026-12-29T21:36:02.590126+00:00"
   }
 }

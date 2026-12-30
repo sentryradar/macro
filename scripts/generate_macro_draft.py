@@ -1401,7 +1401,12 @@ def fetch_rss_candidates(
         ("US", "미국 상무부 BEA", "https://apps.bea.gov/rss/rss.xml", False),
         ("KR", "연합뉴스 경제", "https://www.yna.co.kr/rss/economy.xml", True),
         ("EU", "유럽중앙은행 (ECB)", "https://www.ecb.europa.eu/rss/press.html", False),
-        ("EU", "Euronews Business", "https://www.euronews.com/rss?level=theme&name=business", True),
+        (
+            "EU",
+            "Euronews Business",
+            "https://news.google.com/rss/search?q=(ECB+OR+Eurozone+OR+inflation+OR+GDP)+site:euronews.com+when:3d&hl=en-US&gl=US&ceid=US:en",
+            True,
+        ),
         (
             "EU",
             "CNBC Europe Economy",
@@ -1439,7 +1444,12 @@ def fetch_rss_candidates(
             "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines",
             True,
         ),
-        ("ALL", "Nikkei Asia", "https://asia.nikkei.com/rss/feed/nar", True),
+        (
+            "ALL",
+            "Nikkei Asia",
+            "https://news.google.com/rss/search?q=(BOJ+OR+PBOC+OR+BOK+OR+CPI+OR+GDP+OR+inflation+OR+rate)+site:asia.nikkei.com+when:3d&hl=en-US&gl=US&ceid=US:en",
+            True,
+        ),
         ("ALL", "BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml", True),
     ]
     candidates: list[dict[str, str]] = []
@@ -2825,6 +2835,11 @@ def main(argv: list[str] | None = None) -> int:
         for cand in candidates_to_record
         if cand.get("url") and cand.get("source_key")
     }
+    candidate_source_by_url = {
+        str(cand.get("url", "")).strip(): str(cand.get("agency", "")).strip()
+        for cand in candidates_to_record
+        if cand.get("url") and cand.get("agency")
+    }
 
     index_payload = load_posts_index()
     index_items: list[dict[str, Any]] = index_payload.setdefault("items", [])
@@ -2869,7 +2884,10 @@ def main(argv: list[str] | None = None) -> int:
             "figures": item.figures,
             "summary": item.summary,
             "takeaway": item.takeaway,
-            "source_name": normalize_publisher_name(item.source_name, item.source_url),
+            "source_name": normalize_publisher_name(
+                candidate_source_by_url.get(item.source_url, item.source_name),
+                item.source_url,
+            ),
             "source_url": item.source_url,
         }
         if item.forecast_source_name and item.forecast_source_url:

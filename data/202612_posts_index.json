@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "CN-NBS-PMI-2026-12",
+      "title": "중국 12월 비제조업 PMI 50.0 기록하며 위축 국면 탈피",
+      "original_title": "China's factory activity contracts for a third straight month",
+      "date": "2026-12-31",
+      "country": "CN",
+      "source_type": "뉴스",
+      "indicator": "심리",
+      "impact": "neutral",
+      "figures": "실제 50.0 · 예상 — · 이전 49.7",
+      "summary": "중국의 12월 공식 비제조업 구매관리자지수(PMI)가 50.0을 기록하였습니다. 이는 지난 11월 기록한 49.7에 비해 소폭 상승한 수치로, 2개월 연속 이어지던 경기 위축 국면에서 벗어나 기준선에 도달하였습니다. 반면 제조업 부문 활동은 3개월 연속 위축 흐름을 이어가며 부문별 경기 회복 속도에 차이를 보였습니다.",
+      "takeaway": "서비스업 중심의 비제조업 활동이 기준선인 50에 복귀하며 하방 압력이 다소 완화되었으나 전반적인 제조업 둔화 흐름 속에서 경기 회복 강도는 제한적일 것으로 평가됩니다.",
+      "source_name": "CNBC Economy",
+      "source_url": "https://www.cnbc.com/2026/12/31/chinas-factory-activity-contracts-for-a-third-straight-month.html"
+    },
+    {
       "id": "KR-YNA-CPI-2026-12",
       "title": "한국 올해 소비자물가 2.7% 상승, 3년 만에 최고치 기록",
       "original_title": "",

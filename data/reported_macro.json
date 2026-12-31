@@ -573,6 +573,13 @@
       "published_date": "2026-12-30",
       "source_url": "https://www.yna.co.kr/view/AKR20261231017352002",
       "recorded_at": "2026-12-31T00:02:10.992916+00:00"
+    },
+    "CN-NBS-PMI-2026-12": {
+      "title": "중국 12월 비제조업 PMI 50.0 기록하며 위축 국면 탈피",
+      "country": "CN",
+      "published_date": "2026-12-31",
+      "source_url": "https://www.cnbc.com/2026/12/31/chinas-factory-activity-contracts-for-a-third-straight-month.html",
+      "recorded_at": "2026-12-31T02:42:17.490230+00:00"
     }
   },
   "seen_sources": {
@@ -1810,6 +1817,9 @@
     "RSS:https://news.google.com/rss/articles/CBMib0FVX3lxTFB6WXV1YldKakZ0ZDhKdWNoVjFhaWhWdUxnbmFlTDl5MkdFaHFmQTE1aTNLZFdLZkFTS3k4YWZiNm9hMXY1SURwXzZqWHJlbFdhMTNzbFZBTlEwdHZnMjhHbXRXMGZFOTVtMTc0NndmSQ?oc=5": "2026-12-31T01:39:37.967814+00:00",
     "RSS:https://www.yna.co.kr/view/AKR20261231043800054": "2026-12-31T01:39:37.967814+00:00",
     "RSS:https://news.google.com/rss/articles/CBMitgFBVV95cUxNMW51U1ZrZThzZU4tYVVYdmwyOUkxR1hqVWFuUkVQVzdHeHdKWTMycUhBNDZBNXM4RUFLcEF6MFRnZlhQV0pDeUJROEotWlVkNVR3Q1djUVZvWkFQSGo0cmlHWTFoTHowSF9UUjkycFhmVUVLdEktQnpDMTlabVpXSmV5dzF1YVpIeTBYRjNTeU1xMlVsTVFBUjNsekluNXBBck9XN01aa3NWS184NGgzYUdsQVNRdw?oc=5": "2026-12-31T01:39:37.967814+00:00",
-    "RSS:https://www.scmp.com/business/banking-finance/article/3379385/us-turning-children-shareholders-should-china-follow": "2026-12-31T01:39:37.967814+00:00"
+    "RSS:https://www.scmp.com/business/banking-finance/article/3379385/us-turning-children-shareholders-should-china-follow": "2026-12-31T01:39:37.967814+00:00",
+    "RSS:https://www.cnbc.com/2026/12/31/chinas-factory-activity-contracts-for-a-third-straight-month.html": "2026-12-31T02:42:17.490230+00:00",
+    "RSS:https://www.japantimes.co.jp/news/2026/12/31/japan/science-health/ai-certification-test-japan/": "2026-12-31T02:42:17.490230+00:00",
+    "RSS:https://www.scmp.com/tech/big-tech/article/3379007/demand-surges-bottlenecks-persist-how-far-can-chinas-chip-supply-chain-go-2027": "2026-12-31T02:42:17.490230+00:00"
   }
 }

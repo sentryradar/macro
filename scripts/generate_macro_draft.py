@@ -394,7 +394,7 @@ class MacroBriefItem(BaseModel):
 
     release_id: str = Field(
         ...,
-        pattern=r"^(US|KR|JP|CN|EU)-[A-Z0-9-]{4,48}-\d{4}-\d{2}(-\d{2})?$",
+        pattern=r"^(US|KR|JP|CN|EU)-[A-Z0-9-]{4,48}-\d{4}-(\d{2}(-\d{2})?|Q[1-4])$",
     )
     country: Literal["US", "KR", "JP", "CN", "EU"]
     source_type: Literal["공식", "뉴스", "공식+뉴스"] = "공식"
@@ -1897,6 +1897,21 @@ def is_model_unavailable_error(exc: Exception) -> bool:
     )
 
 
+def is_bad_request_error(exc: Exception) -> bool:
+    """Detect HTTP 400 / invalid_request client errors so fallback chain and batch-skip can recover."""
+    text = f"{type(exc).__name__} {exc}".lower()
+    return any(
+        m in text
+        for m in (
+            "400",
+            "invalid_request",
+            "invalid argument",
+            "badrequesterror",
+            "createinteractionclienterror",
+        )
+    )
+
+
 def _create_genai_client(api_key: str) -> Any:
     """Create google-genai Client with SDK-internal retries disabled to prevent 429 storms."""
     from google import genai  # pylint: disable=import-outside-toplevel
@@ -2019,6 +2034,12 @@ def call_gemini_with_retry_and_fallback(
                         continue
                     print(
                         f"[Fallback] {model_name} failed after {max_attempts} attempts ({type(exc).__name__}: {err_snippet}); switching to next fallback model.",
+                        flush=True,
+                    )
+                    break
+                if is_bad_request_error(exc):
+                    print(
+                        f"[Fallback] {model_name} rejected request with 400 ({err_snippet}); switching to next fallback model.",
                         flush=True,
                     )
                     break
@@ -2263,7 +2284,7 @@ def request_gemini_macro_items(
                 gemma_min_interval=gemma_interval,
             )
         except Exception as exc:  # noqa: BLE001
-            if not (isinstance(exc, QuotaExhaustedError) or is_retryable_api_error(exc)):
+            if not (isinstance(exc, QuotaExhaustedError) or is_retryable_api_error(exc) or is_bad_request_error(exc)):
                 raise
             failed_batches += 1
             consecutive_failures += 1

@@ -566,6 +566,13 @@
       "published_date": "2026-12-28",
       "source_url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQeGZPa1BuVVpXazRUbDdtNUR5RGRvUVJ4NHlaSWkyQjNuRllKOTNZMkI3UEdFVmo1WTlGbWtaUUluRVFRME56bVhhMXF5Q3YwTEVGdTVxSjFuQ2xJdGFFX2hPSmRQZWMtYVQ0NlVZajV6VnI2dDRHSnJOV0ttNkhrYnBBbERTNDVQTVlta290bmhvbHRX?oc=5",
       "recorded_at": "2026-12-30T17:40:10.078226+00:00"
+    },
+    "KR-YNA-CPI-2026-12": {
+      "title": "한국 올해 소비자물가 2.7% 상승, 3년 만에 최고치 기록",
+      "country": "KR",
+      "published_date": "2026-12-30",
+      "source_url": "https://www.yna.co.kr/view/AKR20261231017352002",
+      "recorded_at": "2026-12-31T00:02:10.992916+00:00"
     }
   },
   "seen_sources": {
@@ -1781,6 +1788,14 @@
     "RSS:https://news.google.com/rss/articles/CBMixAFBVV95cUxNcVBaRFdCblh1XzV0SGtkNS11YXRXcVZacVN4TXBSSWhyYXZIUEpTTWxKMDVjQk9SbzdwRnlqMTNEemwzVjc0YVgwR3VCbHNLOHd4WXNENUs0clMzUzFtZS11RzR3Z0RESmQxM0J2UDZIREk2VGc5STlkNFdMNi04RlFycFJhMUVpMUx2YjI5VmtNaTRsZG5yYVZYM0NPOVJnQkRwOWNlLVRRWDNpM1JLUW4xSnBhLWhmSks2dTJmeGlwZGxH?oc=5": "2026-12-30T20:38:06.765705+00:00",
     "RSS:https://news.google.com/rss/articles/CBMi4wFBVV95cUxQWENCMFZPaklYMEdvUUhpZk1Wc1NmN1d0Q2tKcXZMUlFBc2k1V3lVc0NlZEo1bXhLUFhCOU5UOVhWOGl0clUyUWJCc0dUcUlkbzFPQWVsSmJkdmdNY2ZMTFBtV2ctWHp1VllOQTB4czNNdG9yUnpaYUJLUm9pN1FwVXpvMEVuTWppYlZfTC03c21fck9kZnVRTzlkV2h2dU9PTUNVRzFFd0ZmVDJLY0pFM3ozTTY0WERCWnNLUUVpRDVONXdCTHJGOEpWbm9ub3B4RWxHZTJzbnJXSzRya1NBUXJnWQ?oc=5": "2026-12-30T21:38:10.225931+00:00",
     "RSS:https://news.google.com/rss/articles/CBMixAFBVV95cUxQcm1Sb1RFNkFWa3NaTkI2MU5kZ1RyMVF1c01aWEkzZ09FbFlTa2pjQnloaWNzcVpmUjYzMEduZGgxcHdKSnZsR3pSdHBqUFZZZmc3TFlicHA2Z2FfNWdFSzdnSjIwNVpCbUx6Z1lycnlRMDNtcnBTTjByUUk4V2xCOXFPTTktdVVhQXpic1NJanRzZWhhVThUSW51MjVrSElkajNnMUxjNm5yN1JGclRjNnBxWGJ2S01IZXUwazRlNk5rODE3?oc=5": "2026-12-30T22:38:08.188939+00:00",
-    "RSS:https://www.yna.co.kr/view/AKR20261229154500008": "2026-12-30T22:38:08.188939+00:00"
+    "RSS:https://www.yna.co.kr/view/AKR20261229154500008": "2026-12-30T22:38:08.188939+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231017352002": "2026-12-31T00:02:10.992916+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231024000017": "2026-12-31T00:02:10.992916+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231021700002": "2026-12-31T00:02:10.992916+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231017500002": "2026-12-31T00:02:10.992916+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231017351002": "2026-12-31T00:02:10.992916+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231017300002": "2026-12-31T00:02:10.992916+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231027900030": "2026-12-31T00:02:10.992916+00:00",
+    "RSS:https://www.yna.co.kr/view/AKR20261231020100051": "2026-12-31T00:02:10.992916+00:00"
   }
 }

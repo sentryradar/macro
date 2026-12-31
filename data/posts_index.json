@@ -1,6 +1,21 @@
 {
   "items": [
     {
+      "id": "CN-NBS-PMI-2026-12-31",
+      "title": "중국 12월 제조업 경기 지수 하락 지속",
+      "original_title": "China's factory slump persists in December as demand sags",
+      "date": "2026-12-31",
+      "country": "CN",
+      "source_type": "뉴스",
+      "indicator": "심리",
+      "impact": "negative",
+      "figures": "",
+      "summary": "닛케이 아시아는 중국의 제조업 경기 침체가 12월에도 지속되었다고 보도하였습니다. 내수 및 외수 수요의 전반적인 감소세가 공장 가동률과 생산 지표에 부정적인 영향을 미친 것으로 분석됩니다. 중국 제조업의 회복 속도가 예상보다 더디게 진행되고 있으며 수요 부진이 주요 원인으로 파악됩니다.",
+      "takeaway": "중국 제조업의 수요 부진과 경기 침체 지속으로 인해 글로벌 공급망 및 관련 무역 환경에 부정적인 영향이 있을 수 있습니다.",
+      "source_name": "Nikkei",
+      "source_url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPRWdvRXJjWU5pZWVoNXdtR1R5X0xObkRKWC02d2JmNEJ1dC1yY3ZPc00wLWhUS0Z2eHdGWmVya0p6Q0N2dUFpendRMl9nTUlMVzgzOG9lNlpyUDM1eDhsTmNmX1l5ekRPbEE5OUQ2WGlpTWFQNU5yN1F4NGhiLTUwaW1pRlhTejI4N0NhRXhuWXZVd00?oc=5"
+    },
+    {
       "id": "CN-NBS-PMI-2026-12",
       "title": "중국 12월 비제조업 PMI 50.0 기록하며 위축 국면 탈피",
       "original_title": "China's factory activity contracts for a third straight month",

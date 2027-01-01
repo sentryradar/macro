@@ -407,9 +407,11 @@ class MacroBriefItem(BaseModel):
     summary: str = Field(..., min_length=25, max_length=520)
     takeaway: str = Field(..., min_length=12, max_length=240)
     source_name: str = Field(..., min_length=2, max_length=60)
-    source_url: str = Field(..., min_length=12, max_length=400)
+    candidate_index: int | None = None
+    source_url: str = Field(default="", max_length=1000)
     forecast_source_name: str = Field(default="", max_length=60)
-    forecast_source_url: str = Field(default="", max_length=400)
+    forecast_candidate_index: int | None = None
+    forecast_source_url: str = Field(default="", max_length=1000)
     is_macro_indicator: bool = True
 
     @field_validator("release_id", mode="before")
@@ -433,10 +435,12 @@ class MacroBriefItem(BaseModel):
     @field_validator("source_url")
     @classmethod
     def validate_source_url(cls, value: str) -> str:
-        """Validate primary official or trusted outlet URL uses HTTP(S)."""
-        cleaned = value.strip()
+        """Validate primary official or trusted outlet URL uses HTTP(S) without whitespace/control chars."""
+        cleaned = str(value or "").strip()
         if not cleaned.startswith(("https://", "http://")):
             raise ValueError("source_url must begin with https:// or http://")
+        if re.search(r"[\s\x00-\x1f\x7f]", cleaned):
+            raise ValueError("source_url must not contain whitespace or control characters")
         host = urlparse(cleaned).netloc.lower()
         if not host:
             raise ValueError("source_url must include a valid host")
@@ -445,11 +449,13 @@ class MacroBriefItem(BaseModel):
     @field_validator("forecast_source_url", mode="before")
     @classmethod
     def validate_forecast_source_url(cls, value: Any) -> str:
-        """Validate optional consensus news URL uses HTTP(S), or return empty string."""
+        """Validate optional consensus news URL uses HTTP(S) without whitespace/control chars."""
         cleaned = str(value or "").strip()
         if not cleaned:
             return ""
         if not cleaned.startswith(("https://", "http://")):
+            return ""
+        if re.search(r"[\s\x00-\x1f\x7f]", cleaned):
             return ""
         host = urlparse(cleaned).netloc.lower()
         return cleaned if host else ""
@@ -841,14 +847,19 @@ class ForecastUpdateItem(BaseModel):
     release_id: str
     updated_figures: str = Field(..., min_length=3, max_length=140)
     forecast_source_name: str = Field(..., min_length=2, max_length=60)
-    forecast_source_url: str = Field(..., min_length=12, max_length=400)
+    forecast_candidate_index: int | None = None
+    forecast_source_url: str = Field(default="", max_length=1000)
 
     @field_validator("forecast_source_url")
     @classmethod
     def validate_update_forecast_url(cls, value: str) -> str:
-        """Ensure backfill consensus URL uses HTTP(S) with a valid host."""
-        cleaned = value.strip()
-        if not cleaned.startswith(("https://", "http://")) or not urlparse(cleaned).netloc:
+        """Ensure backfill consensus URL uses HTTP(S) with a valid host and no whitespace/control chars."""
+        cleaned = str(value or "").strip()
+        if (
+            not cleaned.startswith(("https://", "http://"))
+            or re.search(r"[\s\x00-\x1f\x7f]", cleaned)
+            or not urlparse(cleaned).netloc
+        ):
             raise ValueError("forecast_source_url must be a valid HTTP(S) URL")
         return cleaned
 
@@ -1783,7 +1794,11 @@ def build_prompt(
             "%Y-%m-%d"
         )
         period_line = f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n"
-    candidates_json = json.dumps(candidates, ensure_ascii=False, indent=2)
+    candidates_json = json.dumps(
+        [dict(cand, candidate_index=idx) for idx, cand in enumerate(candidates)],
+        ensure_ascii=False,
+        indent=2,
+    )
     return (
         period_line
         + f"대상 국가 범위: {country_scope}.\n\n"
@@ -1800,7 +1815,7 @@ def build_prompt(
         "- 단정적·과장된 평가 금지: 단일 지표나 초기 속보치만으로 '경기 침체가 확정되었다', '금리 인하가 확실하다' 같은 단정 표현을 쓰지 말고, 발표 수치·시장 예상 대비 차이·정책 경로에 대한 객관적 사실만 서술하십시오.\n"
         "- 사실·수치·정책 영향 중심의 건조하고 객관적인 리서치 에디터 어조를 일관되게 유지하십시오.\n\n"
         "카드 압축 작성 및 출판 원칙 (Google Search 그라운딩 미사용):\n"
-        "1. 아래 1차 선별을 통과한 후보 자료에 실제로 근거가 있는 KR/US/EU/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
+        "1. 아래 1차 선별을 통과한 후보 자료에 실제로 근거가 있는 KR/US/EU/JP/CN 공식 거시지표·통화정책·물가·고용·금리·무역 발표만 선별하고, 반드시 해당 후보의 정수 `candidate_index`를 그대로 반환하십시오(공식+뉴스 통합 시 뉴스 근거의 정수 `forecast_candidate_index`도 함께 반환). 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
         "2. 개별 기업 실적, 영업이익, 매출, 주가 리포트 및 찌라시·미확인 루머·가십성 기사는 절대 포함하지 마십시오. tier3_media 미만 출처는 절대 포함하지 마십시오.\n"
         "3. source_type, 공식+뉴스 통합 병합 및 원문 제목 병기 원칙: 공식 발표 후보와 신뢰 뉴스 후보가 동일한 지표나 발표(XXX)를 함께 다루는 경우, 절대 2장으로 중복 작성하지 말고 1장의 통합 카드로 병합하십시오. 이때 source_type='공식+뉴스'로 지정하고 공식 확정치(실제·이전)와 뉴스 예상치·배경을 교차 검증해 작성하며, 공식 기관은 source_name/source_url에, 교차 확인한 뉴스 기사는 forecast_source_name/forecast_source_url에 동시에 묶어 기록하십시오. 공식 발표만 있으면 source_type='공식'(title 한국어, original_title=\"\"), 뉴스만 있으면 source_type='뉴스'로 기록하십시오. tier2_wire 및 tier3_media의 외국어 뉴스 기사는('뉴스'·'공식+뉴스' 모두) 반드시 original_title에 원문 제목을 그대로 병기하되, ' - Reuters', ' - Bloomberg.com' 같은 언론사 접미사는 절대 포함하지 마십시오(한국어 원문 기사는 original_title=\"\").\n"
         "4. 카드 압축 및 부문 태그 원칙: indicator_badge에는 반드시 ['물가', '고용', '금리', '성장', '소비', '무역', '부동산', '심리'] 중 가장 알맞은 순수 한국어 부문명 1개만 입력하십시오. summary는 모든 문장을 '~습니다/~입니다' 체로 작성하되, source_type='뉴스' 및 '공식+뉴스'는 PC 기준 최소 3줄~최대 5줄(180~450자, 최소 3문장)로 구체적 지표명·발표 기관·핵심 수치·배경을 빠뜨리지 않고 서술하고, source_type='공식'은 억지로 분량을 늘리지 말고 핵심 발표 사실만 간결히 정리하십시오. takeaway에는 '시사점:' 접두사 없이 과장·단정 표현을 배제한 1줄 경제 시사점('~습니다/~입니다' 체)을 작성하십시오.\n"
@@ -2069,17 +2084,218 @@ def has_valid_actual_figure(figures: str) -> bool:
     return bool(re.search(r"\d", actual_val))
 
 
+def _is_google_news_host(url: str) -> bool:
+    host = urlparse(str(url or "").strip()).netloc.lower()
+    return host == "news.google.com" or host.endswith(".news.google.com")
+
+
+def _is_bad_redirect_host(url: str) -> bool:
+    host = urlparse(str(url or "").strip()).netloc.lower()
+    return any(
+        host == bh or host.endswith(f".{bh}")
+        for bh in ("news.google.com", "consent.google.com", "accounts.google.com")
+    )
+
+
+def resolve_google_news_url(url: str) -> tuple[str, str]:
+    """Decode a Google News RSS URL into the canonical publisher URL.
+
+    Returns (resolved_url, status) where status is 'ok', 'broken', or 'fallback'.
+    """
+    cleaned = str(url or "").strip()
+    if not _is_google_news_host(cleaned):
+        return cleaned, "ok"
+    if re.search(r"[\s\x00-\x1f\x7f]", cleaned):
+        return "", "broken"
+    browser_headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
+    try:
+        resp = requests.get(cleaned, headers=browser_headers, timeout=10, allow_redirects=True)
+        if resp.status_code in (400, 404, 410):
+            return "", "broken"
+        if resp.status_code == 429 or resp.status_code >= 500 or not resp.ok:
+            return cleaned, "fallback"
+        final_host = urlparse(resp.url).netloc.lower()
+        if any(
+            final_host == bh or final_host.endswith(f".{bh}")
+            for bh in ("consent.google.com", "accounts.google.com")
+        ):
+            return cleaned, "fallback"
+        html_text = resp.text
+        m_sig = re.search(r'data-n-a-sg="([^"]+)"', html_text)
+        m_ts = re.search(r'data-n-a-ts="([^"]+)"', html_text)
+        m_id = re.search(r'data-n-a-id="([^"]+)"', html_text)
+        if not (m_sig and m_ts and m_id):
+            return cleaned, "fallback"
+        payload = [
+            [
+                [
+                    "Fbv4je",
+                    json.dumps(
+                        [
+                            "garturlreq",
+                            [
+                                ["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None, None, None, None, 0, 1],
+                                "X",
+                                "X",
+                                1,
+                                [1, 1, 1],
+                                1,
+                                1,
+                                None,
+                                0,
+                                0,
+                                None,
+                                0,
+                            ],
+                            m_id.group(1),
+                            int(m_ts.group(1)),
+                            m_sig.group(1),
+                        ]
+                    ),
+                    None,
+                    "generic",
+                ]
+            ]
+        ]
+        batch_resp = requests.post(
+            "https://news.google.com/_/DotsSplashUi/data/batchexecute",
+            data={"f.req": json.dumps(payload)},
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                "User-Agent": browser_headers["User-Agent"],
+            },
+            timeout=10,
+        )
+        if batch_resp.status_code == 429 or batch_resp.status_code >= 500 or not batch_resp.ok:
+            return cleaned, "fallback"
+        for line in batch_resp.text.splitlines():
+            s = line.strip()
+            if s.startswith("[") and "garturlres" in s:
+                outer = json.loads(s)
+                inner = json.loads(outer[0][2])
+                if isinstance(inner, list) and len(inner) >= 2 and isinstance(inner[1], str):
+                    candidate = inner[1].strip()
+                    if (
+                        candidate.startswith(("https://", "http://"))
+                        and not re.search(r"[\s\x00-\x1f\x7f]", candidate)
+                        and not _is_bad_redirect_host(candidate)
+                    ):
+                        return candidate, "ok"
+        if '["wrb.fr","Fbv4je",null,null,null,[5]' in batch_resp.text:
+            return "", "broken"
+        return cleaned, "fallback"
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+        return cleaned, "fallback"
+
+
+def resolve_macro_candidates(candidates: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Resolve Google News RSS URLs in Stage 1-selected macro candidates while preserving rss_url."""
+    resolved_list: list[dict[str, str]] = []
+    for cand in candidates:
+        item = dict(cand)
+        rss_url = str(cand.get("rss_url") or cand.get("url") or "").strip()
+        if not rss_url:
+            continue
+        item["rss_url"] = rss_url
+        resolved_url, status = resolve_google_news_url(str(cand.get("url", "")).strip())
+        if status == "broken":
+            print(f"[SKIP broken Google News URL] {rss_url}", flush=True)
+            continue
+        if resolved_url != rss_url and _is_google_news_host(rss_url):
+            print(f"[ResolveGNews] {rss_url[:60]} -> {resolved_url[:80]}", flush=True)
+        item["url"] = resolved_url
+        resolved_list.append(item)
+    return resolved_list
+
+
+def bind_grounded_source_url(raw_item: Any, chunk: list[dict[str, str]]) -> bool:
+    """Deterministically bind source_url from the input candidate chunk before Pydantic validation."""
+    if not isinstance(raw_item, dict):
+        return False
+    chunk_urls = {str(c.get("url", "")).strip() for c in chunk if str(c.get("url", "")).strip()}
+    chunk_rss_to_url = {
+        str(c.get("rss_url", "")).strip(): str(c.get("url", "")).strip()
+        for c in chunk
+        if str(c.get("rss_url", "")).strip() and str(c.get("url", "")).strip()
+    }
+    cand_idx = raw_item.get("candidate_index")
+    if isinstance(cand_idx, int) and not isinstance(cand_idx, bool) and 0 <= cand_idx < len(chunk):
+        bound_url = str(chunk[cand_idx].get("url", "")).strip()
+        if bound_url:
+            raw_item["source_url"] = bound_url
+            return True
+    raw_url = str(raw_item.get("source_url", "")).strip()
+    if raw_url in chunk_urls:
+        return True
+    if raw_url in chunk_rss_to_url:
+        raw_item["source_url"] = chunk_rss_to_url[raw_url]
+        return True
+    print(f"[SKIP ungrounded source_url] {raw_url}", flush=True)
+    return False
+
+
+def bind_grounded_forecast_url(
+    raw_item: Any,
+    pool: list[dict[str, str]],
+    clear_on_fail: bool = True,
+) -> bool:
+    """Deterministically bind forecast_source_url from candidate pool before Pydantic validation."""
+    if not isinstance(raw_item, dict):
+        return False
+    pool_urls = {str(c.get("url", "")).strip() for c in pool if str(c.get("url", "")).strip()}
+    pool_rss_to_url = {
+        str(c.get("rss_url", "")).strip(): str(c.get("url", "")).strip()
+        for c in pool
+        if str(c.get("rss_url", "")).strip() and str(c.get("url", "")).strip()
+    }
+    fc_idx = raw_item.get("forecast_candidate_index")
+    if isinstance(fc_idx, int) and not isinstance(fc_idx, bool) and 0 <= fc_idx < len(pool):
+        bound_url = str(pool[fc_idx].get("url", "")).strip()
+        if bound_url:
+            raw_item["forecast_source_url"] = bound_url
+            return True
+    raw_fc_url = str(raw_item.get("forecast_source_url", "")).strip()
+    if not raw_fc_url:
+        return True
+    if raw_fc_url in pool_urls:
+        return True
+    if raw_fc_url in pool_rss_to_url:
+        raw_item["forecast_source_url"] = pool_rss_to_url[raw_fc_url]
+        return True
+    if clear_on_fail:
+        print(f"[CLEAR ungrounded forecast_source_url] {raw_fc_url}", flush=True)
+        raw_item["forecast_source_url"] = ""
+        raw_item["forecast_source_name"] = ""
+        return True
+    print(f"[SKIP ungrounded forecast_source_url] {raw_fc_url}", flush=True)
+    return False
+
+
 def verify_live_source_url(url: str) -> bool:
-    """Verify source_url is not a 404/410 or generic index/changelog redirect."""
+    """Verify source_url is not malformed, 400/404/410, or a generic index/changelog redirect."""
+    cleaned = str(url or "").strip()
+    if not cleaned.startswith(("https://", "http://")) or re.search(r"[\s\x00-\x1f\x7f]", cleaned):
+        return False
+    browser_headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        )
+    }
     try:
         resp = requests.get(
-            url,
-            headers=HTTP_HEADERS,
+            cleaned,
+            headers=browser_headers,
             timeout=6,
             allow_redirects=True,
             stream=True,
         )
-        if resp.status_code in (404, 410):
+        if resp.status_code in (400, 404, 410):
             return False
         final_path = urlparse(resp.url).path.rstrip("/").lower()
         if final_path in ("", "/changelog", "/news", "/blog", "/articles", "/press"):
@@ -2312,6 +2528,9 @@ def request_gemini_macro_items(
         if not isinstance(raw_items, list):
             continue
         for raw_item in raw_items:
+            if not bind_grounded_source_url(raw_item, chunk):
+                continue
+            bind_grounded_forecast_url(raw_item, chunk, clear_on_fail=True)
             try:
                 validated_items.append(MacroBriefItem.model_validate(raw_item))
             except ValidationError as exc:
@@ -2524,14 +2743,20 @@ def fetch_consensus_evidence_for_pending(
                     pub_host == dom or pub_host.endswith(f".{dom}") for dom in trusted_hosts
                 ):
                     continue
+                rss_link = str(link).strip()
+                resolved_link, link_status = resolve_google_news_url(rss_link)
+                if link_status == "broken":
+                    continue
+                seen_urls.add(rss_link)
+                seen_urls.add(resolved_link)
                 clean_desc = re.sub(r"<[^>]+>", " ", desc)[:360].strip()
-                pub_name = normalize_publisher_name(src_pub or pub_host, src_url or link)
-                seen_urls.add(link)
+                pub_name = normalize_publisher_name(src_pub or pub_host, src_url or resolved_link)
                 evidence.append(
                     {
                         "target_release_id": item["id"],
                         "source_name": pub_name,
-                        "url": link,
+                        "url": resolved_link,
+                        "rss_url": rss_link,
                         "title": title,
                         "excerpt": clean_desc or title,
                     }
@@ -2607,7 +2832,7 @@ def backfill_missing_forecasts(
         "- 기존 figures의 '실제' 수치는 한 글자도 바꾸지 말고, 확인된 '예상' 및/또는 '이전' 수치만 교체하십시오.\n"
         "- 예상치나 이전치 중 최소 1개 이상 새로 확인되지 않은 지표는 updates 배열에서 제외하십시오.\n\n"
         f"예상·이전치 보완 대기 목록 (최대 10건):\n{json.dumps(pending_items, ensure_ascii=False, indent=2)}\n\n"
-        f"수집된 신뢰 언론 기사 근거 목록:\n{json.dumps(combined_evidence, ensure_ascii=False, indent=2)}\n"
+        f"수집된 신뢰 언론 기사 근거 목록:\n{json.dumps([dict(ev, forecast_candidate_index=idx) for idx, ev in enumerate(combined_evidence)], ensure_ascii=False, indent=2)}\n"
     )
     print(
         f"[ForecastBackfill] Free targeted evidence={len(targeted_evidence)} (+rss={len(news_candidates[:12])}) "
@@ -2640,6 +2865,8 @@ def backfill_missing_forecasts(
     }
     updated_count = 0
     for raw_upd in raw_updates:
+        if not bind_grounded_forecast_url(raw_upd, combined_evidence, clear_on_fail=False):
+            continue
         try:
             upd = ForecastUpdateItem.model_validate(raw_upd)
         except ValidationError as exc:
@@ -2651,10 +2878,7 @@ def backfill_missing_forecasts(
         old_figures = str(target_entry.get("figures", ""))
         if _count_missing_figure_slots(upd.updated_figures) >= _count_missing_figure_slots(old_figures):
             continue
-        if upd.forecast_source_url not in candidate_urls and not has_trusted_source(
-            upd.forecast_source_name,
-            upd.forecast_source_url,
-        ):
+        if upd.forecast_source_url not in candidate_urls:
             continue
         clean_fc_source = normalize_publisher_name(upd.forecast_source_name, upd.forecast_source_url)
         target_entry["figures"] = upd.updated_figures
@@ -2827,6 +3051,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             quota_exhausted = triage_quota_hit
 
+        selected_rss = resolve_macro_candidates(selected_rss)
         stage2_candidates = official_candidates + selected_rss
         candidates_to_record = official_candidates + triaged_rss
         if stage2_candidates:
@@ -2851,16 +3076,18 @@ def main(argv: list[str] | None = None) -> int:
         else:
             macro_items = []
 
-    url_to_source_key = {
-        str(cand.get("url", "")).strip(): str(cand.get("source_key", "")).strip()
-        for cand in candidates_to_record
-        if cand.get("url") and cand.get("source_key")
-    }
-    candidate_source_by_url = {
-        str(cand.get("url", "")).strip(): str(cand.get("agency", "")).strip()
-        for cand in candidates_to_record
-        if cand.get("url") and cand.get("agency")
-    }
+    url_to_source_key: dict[str, str] = {}
+    candidate_source_by_url: dict[str, str] = {}
+    for cand in list(candidates_to_record) + list(selected_rss):
+        s_key = str(cand.get("source_key", "")).strip()
+        agency = str(cand.get("agency", "")).strip()
+        for u in (str(cand.get("url", "")).strip(), str(cand.get("rss_url", "")).strip()):
+            if not u:
+                continue
+            if s_key:
+                url_to_source_key[u] = s_key
+            if agency:
+                candidate_source_by_url[u] = agency
 
     index_payload = load_posts_index()
     index_items: list[dict[str, Any]] = index_payload.setdefault("items", [])
